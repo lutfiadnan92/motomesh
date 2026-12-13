@@ -87,16 +87,17 @@ export function renderPeersList() {
         : info.routeType === "TURN RELAY"
           ? `<span class="text-[9px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded">TURN</span>`
           : `<span class="text-[9px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded">${info.routeType || "P2P"}</span>`;
-    const talkingBadge = info.isTalking
+    const isTalking = !!info.isTalking || peerId === state.floorHolderId;
+    const talkingBadge = isTalking
       ? `<span class="text-[10px] bg-brand-orange text-white font-bold px-2 py-0.5 rounded animate-pulse">BICARA</span>`
       : routeBadge;
     const item = document.createElement("div");
 
-    item.className = `flex items-center justify-between bg-asphalt-950 border ${info.isTalking ? "border-brand-orange" : "border-asphalt-800"} rounded-xl px-3 py-2`;
+    item.className = `flex items-center justify-between bg-asphalt-950 border ${isTalking ? "border-brand-orange" : "border-asphalt-800"} rounded-xl px-3 py-2`;
     // callsign berasal dari rekan (tidak tepercaya), wajib di-escape
     item.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <div class="w-2.5 h-2.5 rounded-full ${info.isTalking ? "bg-brand-orange animate-ping" : isWaiting ? "bg-gray-500" : "bg-emerald-500"}"></div>
+        <div class="w-2.5 h-2.5 rounded-full ${isTalking ? "bg-brand-orange animate-ping" : isWaiting ? "bg-gray-500" : "bg-emerald-500"}"></div>
         <div>
           <div class="text-xs font-bold text-white">${escapeHtml(info.callsign)}</div>
           <div class="text-[10px] font-mono text-gray-500">${escapeHtml(peerId)}</div>

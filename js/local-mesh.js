@@ -4,7 +4,6 @@ import { logRadio, renderPeersList, updateConnectionStatus } from "./ui.js";
 import { flushOfflineQueue } from "./broadcast.js";
 import { connectToRider, handleIncomingData, handlePeerLeft, takeDial } from "./peers.js";
 
-// Mode cadangan saat WebSocket ke server signaling diblokir: antar tab lewat BroadcastChannel
 export function activateSandboxMeshFallback(id) {
   if (!state.active || state.sandboxMode) return;
 
@@ -45,7 +44,7 @@ export function activateSandboxMeshFallback(id) {
         handleIncomingData(msg.sender, msg.payload);
         break;
       case "LOCAL_AUDIO_CHUNK":
-        if (msg.pcm) playIncomingLocalAudio(msg.pcm);
+        if (msg.pcm) playIncomingLocalAudio(msg.pcm, msg.sender);
         break;
     }
   };
@@ -110,8 +109,9 @@ function setupLocalAudioBridge() {
   } catch (err) {}
 }
 
-function playIncomingLocalAudio(quantized) {
+function playIncomingLocalAudio(quantized, senderId) {
   if (!state.audioCtx) return;
+  if (state.floorHolderId && senderId !== state.floorHolderId) return;
 
   try {
     if (state.audioCtx.state === "suspended") state.audioCtx.resume();

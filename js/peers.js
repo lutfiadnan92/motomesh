@@ -11,7 +11,15 @@ import {
 import { state } from "./state.js";
 import { saveActiveSession } from "./session.js";
 import { logRadio, renderPeersList, showToast } from "./ui.js";
-import { optimizeOpusSDP, playToneBeep } from "./audio.js";
+import {
+  optimizeOpusSDP,
+  playToneBeep,
+  handleFloorMessage,
+  adoptFloorSnapshot,
+  getFloorSnapshot,
+  clearFloorForPeer,
+  updateRemoteAudioGating,
+} from "./audio.js";
 import { flushOfflineQueue, sendToPeer } from "./broadcast.js";
 import { inspectConnectionRoute } from "./route.js";
 
@@ -67,7 +75,6 @@ export function takeDial(peerId) {
   return dial;
 }
 
-// Keterangan log menyesuaikan penyebab: server tidak mengenal ID, atau tidak ada jawaban
 function describeWait(peerId, reason, isSteadyState) {
   const subject = reason === "timeout" ? "belum menjawab" : "belum terdaftar di server";
 
@@ -76,7 +83,6 @@ function describeWait(peerId, reason, isSteadyState) {
     : `[WAIT] ${peerId} ${subject}. Akan dicoba lagi.`;
 }
 
-// reason: "unavailable" (server menjawab EXPIRE) atau "timeout" (tidak ada jawaban)
 export function releaseDial(peerId, reason = "unavailable") {
   if (!peerId || state.connections.has(peerId)) return;
 
@@ -88,8 +94,6 @@ export function releaseDial(peerId, reason = "unavailable") {
 
   abandonDial(dial);
 
-  // Timeout datang jauh setelah dial dimulai, sehingga nextAt bawaan dialPeer()
-  // sudah lewat. Hitung ulang dari sekarang agar jeda 3/6/12/30 detik tetap berlaku.
   if (reason === "timeout") {
     dial.nextAt = Math.max(dial.nextAt, Date.now() + nextRetryDelay(attempts));
   }
@@ -103,8 +107,6 @@ export function releaseDial(peerId, reason = "unavailable") {
   renderPeersList();
 }
 
-// Dipanggil setelah ID terdaftar ulang: dial milik peer lama tidak akan pernah dijawab.
-// Lepaskan agar tidak tertahan di MENGHUBUNGKAN, dan izinkan percobaan ulang segera.
 export function releaseStaleDials() {
   let released = 0;
 
@@ -119,7 +121,6 @@ export function releaseStaleDials() {
   if (released > 0) renderPeersList();
 }
 
-// Jeda sebelum percobaan berikutnya; naik bertahap lalu bertahan di nilai terbesar
 function nextRetryDelay(attempts) {
   return RECONNECT_BACKOFF_MS[Math.min(attempts, RECONNECT_BACKOFF_MS.length) - 1];
 }
@@ -207,11 +208,10 @@ function armDialTimeout(peerId, dial) {
   dial.timeoutId = setTimeout(() => releaseDial(peerId, "timeout"), DIAL_TIMEOUT_MS);
 }
 
-// Entri di `connections` dihapus lebih dulu agar handler "close" tidak
-// menganggapnya sebagai putus koneksi tak terduga.
 export function closePeerConnections(peerId) {
   const info = state.connections.get(peerId);
 
+  clearFloorForPeer(peerId);
   state.connections.delete(peerId);
 
   try {
@@ -258,7 +258,6 @@ export function connectToRider(targetId, isAutoReconnect = false) {
   }
 
   if (isAutoReconnect) {
-    // Dial dilakukan loop sambung ulang agar kedua sisi tidak bertabrakan
     if (!state.dials.has(targetId)) scheduleRetry(targetId);
   } else {
     getDial(targetId).attempts = 0;
@@ -271,7 +270,6 @@ export function connectToRider(targetId, isAutoReconnect = false) {
 export function removePeer(remoteId) {
   const info = state.connections.get(remoteId);
 
-  // Memberi tahu rekan agar tidak mencoba menyambung ulang ke kita
   if (info?.isLocalBus && state.localBus) {
     state.localBus.postMessage({
       type: "LOCAL_LEAVE",
@@ -350,6 +348,7 @@ export function setupDataConnection(conn) {
       type: "HELLO",
       callsign: state.callsign,
       peers: knownPeers,
+      floor: getFloorSnapshot(),
     });
 
     inspectConnectionRoute(conn.peerConnection, remoteId);
@@ -365,7 +364,6 @@ export function setupDataConnection(conn) {
   conn.on("close", () => {
     const info = state.connections.get(remoteId);
 
-    // Abaikan koneksi lama yang sudah digantikan dan penutupan yang kita lakukan sendiri
     if (!state.active || !info || info.dataConn !== conn) return;
 
     logRadio(
@@ -385,7 +383,6 @@ export function setupMediaCall(call, { outbound = false } = {}) {
   if (info) {
     info.mediaCall = call;
   } else if (outbound) {
-    // Rekan baru dianggap tersambung setelah jalur datanya terbuka
     getDial(remoteId).mediaCall = call;
   } else {
     state.connections.set(remoteId, {
@@ -416,13 +413,14 @@ export function setupMediaCall(call, { outbound = false } = {}) {
     }
 
     audioEl.srcObject = remoteStream;
+    audioEl.muted = true;
+    updateRemoteAudioGating();
     audioEl.play().catch(() => {
       logRadio("[AUDIO] Ketuk layar untuk mengaktifkan suara masuk.", "text-amber-400");
     });
   });
 
   call.on("close", () => {
-    // Panggilan lama yang ditutup tidak boleh mematikan audio panggilan yang masih aktif
     const current = state.connections.get(remoteId);
     if (current && current.mediaCall !== call) return;
 
@@ -452,6 +450,7 @@ export function handleIncomingData(remoteId, data) {
   switch (data.type) {
     case "HELLO":
       peerInfo.callsign = String(data.callsign || remoteId).slice(0, MAX_CALLSIGN_LENGTH);
+      adoptFloorSnapshot(data.floor);
       renderPeersList();
 
       if (Array.isArray(data.peers)) {
@@ -490,7 +489,23 @@ export function handleIncomingData(remoteId, data) {
     }
 
     case "PTT_STATE":
-      peerInfo.isTalking = data.talking;
+      peerInfo.isTalking = data.talking === true;
+      if (peerInfo.isTalking) {
+        handleFloorMessage(remoteId, {
+          type: "FLOOR_CLAIM",
+          holder: remoteId,
+          acquiredAt: Date.now(),
+        });
+      } else {
+        clearFloorForPeer(remoteId);
+      }
+      updateRemoteAudioGating();
+      renderPeersList();
+      break;
+
+    case "FLOOR_CLAIM":
+    case "FLOOR_RELEASE":
+      handleFloorMessage(remoteId, data);
       renderPeersList();
       break;
 

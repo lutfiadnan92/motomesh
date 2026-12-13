@@ -3,13 +3,17 @@ import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
 import { clearActiveSession, getSavedSession } from "./session.js";
 import { logRadio, renderPeersList, showToast, updateConnectionStatus } from "./ui.js";
-import { initAudioPipeline, setTransmissionState, stopAudioDeviceWatch } from "./audio.js";
+import {
+  initAudioPipeline,
+  setTransmissionState,
+  stopAudioDeviceWatch,
+  resetFloorState,
+} from "./audio.js";
 import { requestScreenWakeLock } from "./wakelock.js";
 import { initPeerNetwork, resetSignalingState } from "./signaling.js";
 import { startPeerMaintenance, stopPeerMaintenance } from "./maintenance.js";
 import { abandonDial } from "./peers.js";
 
-// Memulihkan sesi yang tersimpan setelah halaman dimuat ulang
 export async function resumeSession() {
   const saved = getSavedSession();
 
@@ -34,7 +38,6 @@ export async function resumeSession() {
   await requestScreenWakeLock();
   await initAudioPipeline();
 
-  // Leave bisa terjadi selagi menunggu izin mikrofon
   if (!state.active) return;
 
   initPeerNetwork(state.myId);
@@ -148,6 +151,7 @@ export function leaveCommunicationSession() {
     state.sandboxMode = false;
     state.myId = "";
     state.isTransmitting = false;
+    resetFloorState();
 
     document.getElementById("remote-audio-container")?.replaceChildren();
 

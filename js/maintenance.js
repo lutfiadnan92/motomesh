@@ -9,11 +9,13 @@ import {
   hasPeerCapacity,
 } from "./peers.js";
 import { logRadio, renderPeersList } from "./ui.js";
+import { expireStaleFloor } from "./audio.js";
 
-// Rekan yang diam melewati batas waktu ditutup lalu dijadwalkan sambung ulang
 function checkHeartbeat() {
   const now = Date.now();
   const timedOut = [];
+
+  if (expireStaleFloor()) renderPeersList();
 
   state.connections.forEach((info, peerId) => {
     sendToPeer(peerId, info, { type: "PING", ts: now });
@@ -35,7 +37,6 @@ function checkHeartbeat() {
   if (timedOut.length > 0) renderPeersList();
 }
 
-// Dial rekan tersimpan yang belum tersambung, sesuai jadwal masing-masing
 export function reconnectMissingPeers() {
   const signalingReady = state.sandboxMode || state.peer?.open;
 
