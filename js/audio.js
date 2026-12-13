@@ -536,9 +536,7 @@ export function updateRemoteAudioGating() {
 
     if (!el) return;
 
-    const audible = FLOOR_CONTROL_ENABLED
-      ? peerId === holder
-      : !!info.isTalking;
+    const audible = holder ? peerId === holder : !!info.isTalking;
     el.muted = !audible;
 
     if (audible && el.paused && el.srcObject) {
@@ -567,6 +565,9 @@ export function setTransmissionState(active, { floorYield = false } = {}) {
       );
     }
     state.rawStream
+      ?.getAudioTracks()
+      .forEach((track) => (track.enabled = true));
+    state.processedStream
       ?.getAudioTracks()
       .forEach((track) => (track.enabled = true));
     playToneBeep(920, 0.06);

@@ -397,7 +397,48 @@ export function setupMediaCall(call, { outbound = false } = {}) {
 
   inspectConnectionRoute(call.peerConnection, remoteId);
 
+  let mediaFailTimer = null;
+
+  const clearMediaRecovery = () => {
+    if (!mediaFailTimer) return;
+    clearTimeout(mediaFailTimer);
+    mediaFailTimer = null;
+  };
+
+  const scheduleMediaRecovery = (reason, verifyIceState = true) => {
+    if (mediaFailTimer || !state.active) return;
+    mediaFailTimer = setTimeout(() => {
+      mediaFailTimer = null;
+      const current = state.connections.get(remoteId);
+      if (!current || current.mediaCall !== call) return;
+      if (verifyIceState) {
+        const iceState = call.peerConnection?.iceConnectionState;
+        if (iceState === "connected" || iceState === "completed" || iceState === "checking") return;
+      }
+      logRadio(
+        `[AUDIO] Jalur suara ke ${current.callsign} ${reason}, menyambung ulang...`,
+        "text-red-400",
+      );
+      closePeerConnections(remoteId);
+      scheduleRetry(remoteId);
+      renderPeersList();
+    }, 8000);
+  };
+
+  const mediaPc = call.peerConnection;
+  mediaPc?.addEventListener?.("iceconnectionstatechange", () => {
+    if (mediaPc.iceConnectionState === "connected" || mediaPc.iceConnectionState === "completed") {
+      clearMediaRecovery();
+    } else if (mediaPc.iceConnectionState === "disconnected" || mediaPc.iceConnectionState === "failed") {
+      scheduleMediaRecovery(`terputus (${mediaPc.iceConnectionState})`);
+    }
+  });
+
   call.on("stream", (remoteStream) => {
+    clearMediaRecovery();
+    remoteStream.getAudioTracks().forEach((track) => {
+      track.onended = () => scheduleMediaRecovery("berakhir", false);
+    });
     let audioEl = document.getElementById(`audio-${remoteId}`);
 
     if (!audioEl) {
@@ -421,6 +462,7 @@ export function setupMediaCall(call, { outbound = false } = {}) {
   });
 
   call.on("close", () => {
+    clearMediaRecovery();
     const current = state.connections.get(remoteId);
     if (current && current.mediaCall !== call) return;
 
@@ -491,6 +533,18 @@ export function handleIncomingData(remoteId, data) {
     case "PTT_STATE":
       peerInfo.isTalking = data.talking === true;
       if (peerInfo.isTalking) {
+        // Release pemegang lama bisa hilang (data channel unreliable).
+        // Bila pemegang tercatat sudah tidak bicara, lantai dialihkan ke
+        // pembicara aktif ini agar suaranya tidak ikut ter-mute.
+        const currentHolder = state.floorHolderId;
+        if (
+          currentHolder &&
+          currentHolder !== remoteId &&
+          currentHolder !== state.myId &&
+          !state.connections.get(currentHolder)?.isTalking
+        ) {
+          clearFloorForPeer(currentHolder);
+        }
         handleFloorMessage(remoteId, {
           type: "FLOOR_CLAIM",
           holder: remoteId,
