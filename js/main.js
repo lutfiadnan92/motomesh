@@ -6,19 +6,19 @@ import {
   refreshAudioOutputs,
   scheduleAudioDeviceRefresh,
   setTransmissionState,
+  setMicrophoneOpen,
+  setForcedTransmission,
 } from "./audio.js";
 import { resumeSession } from "./lifecycle.js";
 import { activateSandboxMeshFallback } from "./local-mesh.js";
 import { removePeer } from "./peers.js";
 import { requestScreenWakeLock } from "./wakelock.js";
 
-// Modul dimuat sebelum Alpine (lihat urutan <script> di index.html), jadi event ini tidak terlewat
 document.addEventListener("alpine:init", () => {
   Alpine.data("motoMeshApp", motoMeshApp);
 });
 
 window.addEventListener("DOMContentLoaded", async () => {
-  // Daftar dirender ulang lewat innerHTML, jadi pakai event delegation
   document.getElementById("peers-list").addEventListener("click", (event) => {
     const button = event.target.closest("[data-remove-peer]");
 
@@ -34,7 +34,10 @@ window.addEventListener("DOMContentLoaded", async () => {
     await refreshAudioOutputs();
   }
 
-  navigator.mediaDevices?.addEventListener?.("devicechange", scheduleAudioDeviceRefresh);
+  navigator.mediaDevices?.addEventListener?.(
+    "devicechange",
+    scheduleAudioDeviceRefresh,
+  );
 
   await resumeSession();
 });
@@ -54,7 +57,8 @@ window.addEventListener("unhandledrejection", (event) => {
     (reason.name === "SecurityError" || String(reason).includes("WebSocket"))
   ) {
     event.preventDefault();
-    if (state.active) activateSandboxMeshFallback(state.myId || generateShortId());
+    if (state.active)
+      activateSandboxMeshFallback(state.myId || generateShortId());
   }
 });
 
@@ -63,6 +67,11 @@ window.addEventListener("keydown", (e) => {
   if (document.activeElement.matches("input, select")) return;
 
   e.preventDefault();
+  if (state.speechMode === "voice") {
+    if (state.latchMode) setMicrophoneOpen(!state.isMicrophoneOpen);
+    else setForcedTransmission(true);
+    return;
+  }
   setTransmissionState(state.latchMode ? !state.isTransmitting : true);
 });
 
@@ -71,5 +80,6 @@ window.addEventListener("keyup", (e) => {
   if (document.activeElement.matches("input, select")) return;
 
   e.preventDefault();
-  setTransmissionState(false);
+  if (state.speechMode === "voice") setForcedTransmission(false);
+  else setTransmissionState(false);
 });

@@ -57,6 +57,7 @@
   <body
     x-data="motoMeshApp"
     @ptt-change.window="isTransmitting = $event.detail"
+    @mic-open-change.window="isMicrophoneOpen = $event.detail"
     class="min-h-screen flex flex-col justify-between antialiased selection:bg-brand-orange selection:text-white"
   >
     <div
@@ -395,6 +396,28 @@
       class="bg-asphalt-900 border-t border-asphalt-800 px-4 pt-3 pb-6 sticky bottom-0 z-30"
     >
       <div class="max-w-lg mx-auto flex flex-col items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2 w-full px-1 text-xs">
+          <label for="speech-mode-select" class="text-xs text-gray-400 font-medium">Mode Bicara:</label>
+          <select
+            id="speech-mode-select"
+            x-model="speechMode"
+            class="bg-asphalt-950 border border-asphalt-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-brand-orange"
+          >
+            <option value="voice">Bebas + deteksi suara</option>
+            <option value="floor">Satu per satu</option>
+          </select>
+          <label for="voice-sensitivity-select" x-show="speechMode === 'voice'" class="text-xs text-gray-400 font-medium">Sensitivitas:</label>
+          <select
+            id="voice-sensitivity-select"
+            x-show="speechMode === 'voice'"
+            x-model="voiceSensitivity"
+            class="bg-asphalt-950 border border-asphalt-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-brand-orange"
+          >
+            <option value="wind">Tahan Angin</option>
+            <option value="normal">Normal</option>
+            <option value="sensitive">Sensitif</option>
+          </select>
+        </div>
         <div class="flex items-center justify-between w-full px-1">
           <span class="text-xs text-gray-400 font-medium">Mode Transmisi:</span>
           <div class="flex bg-asphalt-950 p-1 rounded-xl border border-asphalt-800">
@@ -402,12 +425,12 @@
               id="mode-latch-btn"
               @click="setMode(true)"
               :class="latchMode ? 'px-3 py-1 rounded-lg text-xs font-bold bg-brand-orange text-white transition' : 'px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition'"
-            >Kunci Mic</button>
+            >Mic Terbuka</button>
             <button
               id="mode-ptt-btn"
               @click="setMode(false)"
               :class="!latchMode ? 'px-3 py-1 rounded-lg text-xs font-bold bg-brand-orange text-white transition' : 'px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition'"
-            >Tahan (PTT)</button>
+            >Tahan Bicara</button>
           </div>
         </div>
 
@@ -443,14 +466,14 @@
                 id="ptt-label"
                 class="text-lg font-extrabold tracking-wide"
                 :class="isTransmitting ? 'text-white' : 'text-gray-200'"
-                x-text="isTransmitting ? 'MENGUDARA (ON AIR)...' : (latchMode ? 'KETUK UNTUK KUNCI MIC' : 'TAHAN UNTUK BICARA')"
+                x-text="isTransmitting ? 'MENGUDARA (ON AIR)...' : (speechMode === 'voice' ? (latchMode ? (isMicrophoneOpen ? 'MIC TERBUKA, TUNGGU SUARA' : 'KETUK UNTUK BUKA MIC') : 'TAHAN UNTUK PAKSA BICARA') : (latchMode ? 'KETUK UNTUK KUNCI MIC' : 'TAHAN UNTUK BICARA'))"
               ></span>
             </div>
             <span
               id="ptt-sublabel"
               class="text-[11px] font-mono"
               :class="isTransmitting ? 'text-orange-100' : 'text-gray-400'"
-              x-text="isTransmitting ? `Mengirim suara terkompresi (${Number(bitrateInput) / 1000} kbps Opus)` : 'Hemat kuota: 0 KB/s saat diam (DTX)'"
+              x-text="isTransmitting ? `Mengirim suara terkompresi (${Number(bitrateInput) / 1000} kbps Opus)` : (speechMode === 'voice' && isMicrophoneOpen ? 'Mic terbuka: audio terkirim hanya saat suara terdeteksi' : 'Hemat kuota: 0 KB/s saat diam (DTX)')"
             ></span>
           </button>
         </div>
@@ -507,7 +530,7 @@
     <div id="remote-audio-container" class="hidden"></div>
 
     <script src="./pwa.js"></script>
-    <script type="module" src="./js/main.js?v=1.0.7"></script>
+    <script type="module" src="./js/main.js?v=1.0.8"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   </body>
 </html>

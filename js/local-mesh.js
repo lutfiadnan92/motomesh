@@ -2,7 +2,12 @@ import { state } from "./state.js";
 import { saveActiveSession } from "./session.js";
 import { logRadio, renderPeersList, updateConnectionStatus } from "./ui.js";
 import { flushOfflineQueue } from "./broadcast.js";
-import { connectToRider, handleIncomingData, handlePeerLeft, takeDial } from "./peers.js";
+import {
+  connectToRider,
+  handleIncomingData,
+  handlePeerLeft,
+  takeDial,
+} from "./peers.js";
 
 export function activateSandboxMeshFallback(id) {
   if (!state.active || state.sandboxMode) return;
@@ -89,14 +94,22 @@ function setupLocalAudioBridge() {
     scriptNode.onaudioprocess = (e) => {
       e.outputBuffer.getChannelData(0).fill(0);
 
-      if (!state.isTransmitting || state.connections.size === 0 || !state.localBus)
+      if (
+        !state.isTransmitting ||
+        state.connections.size === 0 ||
+        !state.localBus
+      ) {
         return;
+      }
 
       const input = e.inputBuffer.getChannelData(0);
       const quantized = new Int8Array(input.length);
 
       for (let i = 0; i < input.length; i++) {
-        quantized[i] = Math.max(-127, Math.min(127, Math.round(input[i] * 127)));
+        quantized[i] = Math.max(
+          -127,
+          Math.min(127, Math.round(input[i] * 127)),
+        );
       }
 
       state.localBus.postMessage({
@@ -111,7 +124,14 @@ function setupLocalAudioBridge() {
 
 function playIncomingLocalAudio(quantized, senderId) {
   if (!state.audioCtx) return;
-  if (state.floorHolderId && senderId !== state.floorHolderId) return;
+
+  if (
+    state.speechMode === "floor" &&
+    state.floorHolderId &&
+    senderId !== state.floorHolderId
+  ) {
+    return;
+  }
 
   try {
     if (state.audioCtx.state === "suspended") state.audioCtx.resume();

@@ -3,7 +3,14 @@ import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
 import { getSavedSession, saveActiveSession } from "./session.js";
 import { showToast } from "./ui.js";
-import { initAudioPipeline, playToneBeep, setTransmissionState } from "./audio.js";
+import {
+  initAudioPipeline,
+  playToneBeep,
+  setTransmissionState,
+  setMicrophoneOpen,
+  setForcedTransmission,
+  applySpeechModeChange,
+} from "./audio.js";
 import { requestScreenWakeLock } from "./wakelock.js";
 import { initPeerNetwork } from "./signaling.js";
 import { startPeerMaintenance } from "./maintenance.js";
@@ -24,21 +31,38 @@ export function motoMeshApp() {
     targetPeerId: "",
     windFilterEnabled: getSavedSession()?.windFilterEnabled ?? true,
     latchMode: getSavedSession()?.latchMode ?? true,
+    speechMode: getSavedSession()?.speechMode === "floor" ? "floor" : "voice",
+    voiceSensitivity: ["sensitive", "normal", "wind"].includes(
+      getSavedSession()?.voiceSensitivity,
+    )
+      ? getSavedSession().voiceSensitivity
+      : "wind",
+    isMicrophoneOpen: false,
     isTransmitting: false,
 
     init() {
-      // Aturan CSS awal hanya untuk mencegah kedipan; setelahnya x-show yang mengatur overlay
       delete document.documentElement.dataset.session;
 
       this.$watch("windFilterEnabled", (value) => {
         state.windFilterEnabled = value;
-        if (state.filterNode) state.filterNode.frequency.value = value ? 300 : 20;
+        if (state.filterNode)
+          state.filterNode.frequency.value = value ? 300 : 20;
         saveActiveSession();
       });
 
       this.$watch("latchMode", (value) => {
         state.latchMode = value;
         setTransmissionState(false);
+        saveActiveSession();
+      });
+
+      this.$watch("speechMode", (value) => {
+        applySpeechModeChange(value);
+        saveActiveSession();
+      });
+
+      this.$watch("voiceSensitivity", (value) => {
+        state.voiceSensitivity = value;
         saveActiveSession();
       });
     },
@@ -79,7 +103,6 @@ export function motoMeshApp() {
       await requestScreenWakeLock();
       await initAudioPipeline();
 
-      // Leave ditekan selama menunggu izin mikrofon
       if (!state.active) return;
 
       initPeerNetwork(state.myId);
@@ -93,7 +116,6 @@ export function motoMeshApp() {
       try {
         await navigator.clipboard.writeText(state.myId);
       } catch {
-        // Fallback untuk konteks non-HTTPS atau izin clipboard ditolak
         const input = Object.assign(document.createElement("input"), {
           value: state.myId,
         });
@@ -124,10 +146,21 @@ export function motoMeshApp() {
     },
 
     pressPtt() {
+      if (this.speechMode === "voice") {
+        if (this.latchMode) setMicrophoneOpen(!state.isMicrophoneOpen);
+        else setForcedTransmission(true);
+        return;
+      }
+
       setTransmissionState(this.latchMode ? !state.isTransmitting : true);
     },
 
     releasePtt() {
+      if (this.speechMode === "voice") {
+        if (!this.latchMode) setForcedTransmission(false);
+        return;
+      }
+
       if (!this.latchMode && state.isTransmitting) setTransmissionState(false);
     },
 

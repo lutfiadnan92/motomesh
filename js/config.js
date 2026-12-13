@@ -12,6 +12,28 @@ export const FLOOR_CONTROL_ENABLED = true;
 export const FLOOR_LEASE_TIMEOUT_MS = 10000;
 export const FLOOR_RENEW_INTERVAL_MS = 3000;
 export const OPUS_PACKET_TIME_MS = 60;
+export const VOICE_ACTIVITY_MONITOR_INTERVAL_MS = 50;
+export const VOICE_ACTIVITY_FFT_SIZE = 2048;
+export const VOICE_ACTIVITY_PRESETS = {
+  sensitive: {
+    minimumOpenLevelDb: -55,
+    noiseMarginDb: 8,
+    minimumSpeechBandRatio: 0.35,
+    hangoverMs: 600,
+  },
+  normal: {
+    minimumOpenLevelDb: -48,
+    noiseMarginDb: 12,
+    minimumSpeechBandRatio: 0.45,
+    hangoverMs: 800,
+  },
+  wind: {
+    minimumOpenLevelDb: -42,
+    noiseMarginDb: 18,
+    minimumSpeechBandRatio: 0.55,
+    hangoverMs: 1000,
+  },
+};
 export const RECONNECT_TICK_MS = 2000;
 export const RECONNECT_BACKOFF_MS = [3000, 6000, 12000, 30000];
 export const DIAL_TIMEOUT_MS = 25000;

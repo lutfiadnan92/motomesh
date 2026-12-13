@@ -8,6 +8,9 @@ import {
   FLOOR_LEASE_TIMEOUT_MS,
   FLOOR_RENEW_INTERVAL_MS,
   OPUS_PACKET_TIME_MS,
+  VOICE_ACTIVITY_MONITOR_INTERVAL_MS,
+  VOICE_ACTIVITY_FFT_SIZE,
+  VOICE_ACTIVITY_PRESETS,
 } from "./config.js";
 
 export function playToneBeep(freq = 880, duration = 0.08, type = "sine") {
@@ -147,8 +150,6 @@ async function getAudioDeviceSignature() {
     .join("|");
 }
 
-// devicechange sering tidak menyala di browser mobile saat headset Bluetooth
-// baru terhubung, jadi perubahan perangkat juga dicek berkala sebagai cadangan
 export function startAudioDeviceWatch() {
   stopAudioDeviceWatch();
 
@@ -215,11 +216,14 @@ export async function initAudioPipeline() {
   compressor.release.value = 0.25;
   state.gainNode = state.audioCtx.createGain();
   state.gainNode.gain.value = 0;
+  state.voiceActivityAnalyserNode = state.audioCtx.createAnalyser();
+  state.voiceActivityAnalyserNode.fftSize = VOICE_ACTIVITY_FFT_SIZE;
 
   const destination = state.audioCtx.createMediaStreamDestination();
   state.sourceNode.connect(state.filterNode);
   state.filterNode.connect(compressor);
   compressor.connect(state.gainNode);
+  compressor.connect(state.voiceActivityAnalyserNode);
   state.gainNode.connect(destination);
   state.processedStream = destination.stream;
   startAudioDeviceWatch();
@@ -280,7 +284,9 @@ export async function refreshAudioInput({ notify = true } = {}) {
     state.rawStream = newStream;
 
     newStream.getAudioTracks().forEach((track) => {
-      track.enabled = !!state.isTransmitting;
+      track.enabled =
+        !!state.isTransmitting ||
+        (state.speechMode === "voice" && state.isMicrophoneOpen);
     });
 
     oldStream?.getTracks?.().forEach((track) => {
@@ -431,7 +437,7 @@ function denyFloorAccess() {
 }
 
 function tryAcquireFloor() {
-  if (!FLOOR_CONTROL_ENABLED) return true;
+  if (!FLOOR_CONTROL_ENABLED || state.speechMode !== "floor") return true;
 
   expireStaleFloor();
 
@@ -462,7 +468,7 @@ function claimWins(challengerId, challengerAt, incumbentId, incumbentAt) {
 }
 
 export function handleFloorMessage(remoteId, data) {
-  if (!FLOOR_CONTROL_ENABLED || !data) return;
+  if (!FLOOR_CONTROL_ENABLED || state.speechMode !== "floor" || !data) return;
 
   if (data.type === "FLOOR_RELEASE") {
     if (data.holder === remoteId) clearFloorForPeer(remoteId);
@@ -511,7 +517,12 @@ export function handleFloorMessage(remoteId, data) {
 }
 
 export function adoptFloorSnapshot(snapshot) {
-  if (!FLOOR_CONTROL_ENABLED || !snapshot?.holderId || state.floorHolderId) {
+  if (
+    !FLOOR_CONTROL_ENABLED ||
+    state.speechMode !== "floor" ||
+    !snapshot?.holderId ||
+    state.floorHolderId
+  ) {
     return;
   }
 
@@ -529,14 +540,18 @@ export function updateRemoteAudioGating() {
     return;
   }
 
-  const holder =
-    FLOOR_CONTROL_ENABLED && !floorIsStale() ? state.floorHolderId : "";
+  const useFloorGating = FLOOR_CONTROL_ENABLED && state.speechMode === "floor";
+  const holder = useFloorGating && !floorIsStale() ? state.floorHolderId : "";
   state.connections.forEach((info, peerId) => {
     const el = document.getElementById(`audio-${peerId}`);
 
     if (!el) return;
 
-    const audible = holder ? peerId === holder : !!info.isTalking;
+    const audible = useFloorGating
+      ? holder
+        ? peerId === holder
+        : !!info.isTalking
+      : !!info.isTalking;
     el.muted = !audible;
 
     if (audible && el.paused && el.srcObject) {
@@ -546,18 +561,40 @@ export function updateRemoteAudioGating() {
 }
 
 export function setTransmissionState(active, { floorYield = false } = {}) {
+  if (state.speechMode === "voice") {
+    if (active) return setForcedTransmission(true);
+    setForcedTransmission(false);
+    setMicrophoneOpen(false);
+    return true;
+  }
+
   if (active && FLOOR_CONTROL_ENABLED && !tryAcquireFloor()) return false;
 
+  applyTransmissionHardware(active);
+
+  if (active) {
+    if (state.floorHolderId === state.myId) startFloorRenewTimer();
+    playToneBeep(920, 0.06);
+  } else if (floorYield) {
+    stopFloorRenewTimer();
+    if (state.floorHolderId === state.myId) clearFloorHolder();
+  } else {
+    releaseFloor();
+  }
+
+  return true;
+}
+
+function applyTransmissionHardware(active) {
+  const wasTransmitting = state.isTransmitting;
   state.isTransmitting = active;
-  window.dispatchEvent(new CustomEvent("ptt-change", { detail: active }));
 
   if (state.audioCtx && state.audioCtx.state === "suspended") {
     state.audioCtx.resume();
   }
 
   if (active) {
-    if (state.floorHolderId === state.myId) startFloorRenewTimer();
-    if (state.gainNode) {
+    if (state.gainNode && state.audioCtx) {
       state.gainNode.gain.setTargetAtTime(
         1.2,
         state.audioCtx.currentTime,
@@ -570,23 +607,207 @@ export function setTransmissionState(active, { floorYield = false } = {}) {
     state.processedStream
       ?.getAudioTracks()
       .forEach((track) => (track.enabled = true));
-    playToneBeep(920, 0.06);
   } else {
     if (state.gainNode && state.audioCtx) {
       state.gainNode.gain.setTargetAtTime(0, state.audioCtx.currentTime, 0.01);
     }
+    const keepMonitoring =
+      state.speechMode === "voice" && state.isMicrophoneOpen;
     state.rawStream
       ?.getAudioTracks()
-      .forEach((track) => (track.enabled = false));
-    if (floorYield) {
-      stopFloorRenewTimer();
-      if (state.floorHolderId === state.myId) clearFloorHolder();
-    } else {
-      releaseFloor();
-    }
+      .forEach((track) => (track.enabled = keepMonitoring));
   }
 
-  broadcastPayload({ type: "PTT_STATE", talking: active });
-  updateRemoteAudioGating();
+  if (wasTransmitting !== active) {
+    window.dispatchEvent(new CustomEvent("ptt-change", { detail: active }));
+    broadcastPayload({ type: "PTT_STATE", talking: active });
+    updateRemoteAudioGating();
+  }
+
   return true;
+}
+
+export function setForcedTransmission(active) {
+  state.isForcedTransmitting = active;
+
+  if (state.speechMode === "floor") return setTransmissionState(active);
+
+  const wasTransmitting = state.isTransmitting;
+  const shouldTransmit =
+    active || (state.isMicrophoneOpen && state.isVoiceActive);
+  const result = applyTransmissionHardware(shouldTransmit);
+
+  if (active && !wasTransmitting && state.isTransmitting) {
+    playToneBeep(920, 0.06);
+  }
+
+  return result;
+}
+
+export function setMicrophoneOpen(open) {
+  if (state.speechMode === "floor") return setTransmissionState(open);
+
+  state.isMicrophoneOpen = open;
+  window.dispatchEvent(new CustomEvent("mic-open-change", { detail: open }));
+
+  if (open) {
+    if (state.audioCtx && state.audioCtx.state === "suspended") {
+      state.audioCtx.resume();
+    }
+    state.rawStream
+      ?.getAudioTracks()
+      .forEach((track) => (track.enabled = true));
+    state.processedStream
+      ?.getAudioTracks()
+      .forEach((track) => (track.enabled = true));
+    startVoiceActivityMonitor();
+    playToneBeep(740, 0.05);
+  } else {
+    stopVoiceActivityMonitor();
+    state.isVoiceActive = false;
+    applyTransmissionHardware(state.isForcedTransmitting);
+    updateVoiceActivityMeter();
+  }
+
+  return true;
+}
+
+export function applySpeechModeChange(mode) {
+  state.speechMode = mode === "floor" ? "floor" : "voice";
+  stopVoiceActivityMonitor();
+  state.isVoiceActive = false;
+  state.isForcedTransmitting = false;
+  state.isMicrophoneOpen = false;
+  window.dispatchEvent(new CustomEvent("mic-open-change", { detail: false }));
+  clearFloorHolder();
+  applyTransmissionHardware(false);
+  updateVoiceActivityMeter();
+}
+
+export function startVoiceActivityMonitor() {
+  stopVoiceActivityMonitor();
+
+  if (!state.voiceActivityAnalyserNode) return;
+
+  state.voiceActivityMonitorTimer = setInterval(
+    updateVoiceActivityGate,
+    VOICE_ACTIVITY_MONITOR_INTERVAL_MS,
+  );
+  updateVoiceActivityGate();
+}
+
+export function stopVoiceActivityMonitor() {
+  if (!state.voiceActivityMonitorTimer) return;
+
+  clearInterval(state.voiceActivityMonitorTimer);
+  state.voiceActivityMonitorTimer = null;
+}
+
+function measureVoiceActivityLevel() {
+  const analyserNode = state.voiceActivityAnalyserNode;
+
+  if (!analyserNode || !state.audioCtx) return null;
+
+  let levelDb = -90;
+
+  if (typeof analyserNode.getFloatTimeDomainData === "function") {
+    const samples = new Float32Array(analyserNode.fftSize);
+    analyserNode.getFloatTimeDomainData(samples);
+    let sumOfSquares = 0;
+
+    for (const sample of samples) sumOfSquares += sample * sample;
+
+    const rms = Math.sqrt(sumOfSquares / samples.length);
+
+    if (rms > 0) levelDb = Math.max(-90, 20 * Math.log10(rms));
+  }
+
+  let speechBandRatio = 0;
+
+  if (typeof analyserNode.getFloatFrequencyData === "function") {
+    const frequencyDb = new Float32Array(analyserNode.frequencyBinCount);
+    analyserNode.getFloatFrequencyData(frequencyDb);
+    const binWidthHz = state.audioCtx.sampleRate / analyserNode.fftSize;
+    let speechBandPower = 0;
+    let totalPower = 0;
+
+    for (let binIndex = 0; binIndex < frequencyDb.length; binIndex += 1) {
+      const frequencyHz = binIndex * binWidthHz;
+
+      if (frequencyHz < 50 || frequencyHz > 8000) continue;
+
+      const amplitude = 10 ** (frequencyDb[binIndex] / 20);
+      const power = amplitude * amplitude;
+      totalPower += power;
+
+      if (frequencyHz >= 300 && frequencyHz <= 3400) {
+        speechBandPower += power;
+      }
+    }
+
+    if (totalPower > 0) speechBandRatio = speechBandPower / totalPower;
+  }
+
+  return { levelDb, speechBandRatio };
+}
+
+function updateVoiceActivityGate() {
+  if (state.speechMode !== "voice" || !state.isMicrophoneOpen) return;
+
+  const measured = measureVoiceActivityLevel();
+
+  if (!measured) return;
+
+  const preset =
+    VOICE_ACTIVITY_PRESETS[state.voiceSensitivity] ||
+    VOICE_ACTIVITY_PRESETS.wind;
+  const now = Date.now();
+  const smoothing = measured.levelDb > state.voiceActivityLevelDb ? 0.7 : 0.2;
+  state.voiceActivityLevelDb +=
+    (measured.levelDb - state.voiceActivityLevelDb) * smoothing;
+  const openThresholdDb = Math.max(
+    preset.minimumOpenLevelDb,
+    state.voiceActivityNoiseFloorDb + preset.noiseMarginDb,
+  );
+  const isSpeechHeard =
+    measured.levelDb >= openThresholdDb &&
+    measured.speechBandRatio >= preset.minimumSpeechBandRatio;
+
+  if (isSpeechHeard) {
+    state.voiceLastDetectedAt = now;
+  } else if (!state.isVoiceActive) {
+    const adaptationRate =
+      measured.levelDb < state.voiceActivityNoiseFloorDb ? 0.2 : 0.02;
+    state.voiceActivityNoiseFloorDb +=
+      (measured.levelDb - state.voiceActivityNoiseFloorDb) * adaptationRate;
+  }
+
+  const shouldBeActive =
+    state.voiceLastDetectedAt > 0 &&
+    now - state.voiceLastDetectedAt <= preset.hangoverMs;
+
+  if (shouldBeActive !== state.isVoiceActive) {
+    state.isVoiceActive = shouldBeActive;
+    applyTransmissionHardware(state.isForcedTransmitting || shouldBeActive);
+  }
+
+  updateVoiceActivityMeter();
+}
+
+function updateVoiceActivityMeter() {
+  const meterElement = document.getElementById("audio-db-meter");
+
+  if (!meterElement) return;
+
+  if (!state.isMicrophoneOpen) {
+    meterElement.textContent = "MIC: STANDBY";
+    meterElement.style.color = "";
+    return;
+  }
+
+  const roundedLevelDb = Math.round(state.voiceActivityLevelDb);
+  meterElement.textContent = state.isVoiceActive
+    ? `SUARA DIDENGAR: ${roundedLevelDb} dB`
+    : `MIC TERBUKA: ${roundedLevelDb} dB`;
+  meterElement.style.color = state.isVoiceActive ? "#fb923c" : "#34d399";
 }

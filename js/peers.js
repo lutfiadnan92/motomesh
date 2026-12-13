@@ -76,7 +76,8 @@ export function takeDial(peerId) {
 }
 
 function describeWait(peerId, reason, isSteadyState) {
-  const subject = reason === "timeout" ? "belum menjawab" : "belum terdaftar di server";
+  const subject =
+    reason === "timeout" ? "belum menjawab" : "belum terdaftar di server";
 
   return isSteadyState
     ? `[WAIT] ${peerId} masih ${subject}. Percobaan berikutnya setiap 30 detik.`
@@ -122,7 +123,9 @@ export function releaseStaleDials() {
 }
 
 function nextRetryDelay(attempts) {
-  return RECONNECT_BACKOFF_MS[Math.min(attempts, RECONNECT_BACKOFF_MS.length) - 1];
+  return RECONNECT_BACKOFF_MS[
+    Math.min(attempts, RECONNECT_BACKOFF_MS.length) - 1
+  ];
 }
 
 export function scheduleRetry(peerId) {
@@ -147,7 +150,10 @@ export function getReservedPeerCount() {
 }
 
 export function hasPeerCapacity(peerId = null) {
-  if (peerId && (state.connections.has(peerId) || state.dials.get(peerId)?.connecting)) {
+  if (
+    peerId &&
+    (state.connections.has(peerId) || state.dials.get(peerId)?.connecting)
+  ) {
     return true;
   }
 
@@ -155,7 +161,12 @@ export function hasPeerCapacity(peerId = null) {
 }
 
 export function dialPeer(peerId) {
-  if (!state.active || state.connections.has(peerId) || !hasPeerCapacity(peerId)) return;
+  if (
+    !state.active ||
+    state.connections.has(peerId) ||
+    !hasPeerCapacity(peerId)
+  )
+    return;
 
   const dial = getDial(peerId);
 
@@ -205,7 +216,10 @@ export function dialPeer(peerId) {
 
 function armDialTimeout(peerId, dial) {
   clearDialTimer(dial);
-  dial.timeoutId = setTimeout(() => releaseDial(peerId, "timeout"), DIAL_TIMEOUT_MS);
+  dial.timeoutId = setTimeout(
+    () => releaseDial(peerId, "timeout"),
+    DIAL_TIMEOUT_MS,
+  );
 }
 
 export function closePeerConnections(peerId) {
@@ -233,7 +247,8 @@ export function connectToRider(targetId, isAutoReconnect = false) {
   targetId = targetId.trim().toUpperCase();
 
   if (!targetId || targetId === state.myId) {
-    if (!isAutoReconnect) showToast("ID tujuan tidak valid atau sama dengan ID Anda.");
+    if (!isAutoReconnect)
+      showToast("ID tujuan tidak valid atau sama dengan ID Anda.");
     return;
   }
 
@@ -313,7 +328,10 @@ export function setupDataConnection(conn) {
       } catch (e) {}
 
       renderPeersList();
-      logRadio(`[WAITING] ${remoteId} menunggu slot tersedia.`, "text-amber-400");
+      logRadio(
+        `[WAITING] ${remoteId} menunggu slot tersedia.`,
+        "text-amber-400",
+      );
       conn.close();
 
       return;
@@ -407,13 +425,22 @@ export function setupMediaCall(call, { outbound = false } = {}) {
 
   const scheduleMediaRecovery = (reason, verifyIceState = true) => {
     if (mediaFailTimer || !state.active) return;
+
     mediaFailTimer = setTimeout(() => {
       mediaFailTimer = null;
       const current = state.connections.get(remoteId);
+
       if (!current || current.mediaCall !== call) return;
+
       if (verifyIceState) {
         const iceState = call.peerConnection?.iceConnectionState;
-        if (iceState === "connected" || iceState === "completed" || iceState === "checking") return;
+        if (
+          iceState === "connected" ||
+          iceState === "completed" ||
+          iceState === "checking"
+        ) {
+          return;
+        }
       }
       logRadio(
         `[AUDIO] Jalur suara ke ${current.callsign} ${reason}, menyambung ulang...`,
@@ -427,9 +454,15 @@ export function setupMediaCall(call, { outbound = false } = {}) {
 
   const mediaPc = call.peerConnection;
   mediaPc?.addEventListener?.("iceconnectionstatechange", () => {
-    if (mediaPc.iceConnectionState === "connected" || mediaPc.iceConnectionState === "completed") {
+    if (
+      mediaPc.iceConnectionState === "connected" ||
+      mediaPc.iceConnectionState === "completed"
+    ) {
       clearMediaRecovery();
-    } else if (mediaPc.iceConnectionState === "disconnected" || mediaPc.iceConnectionState === "failed") {
+    } else if (
+      mediaPc.iceConnectionState === "disconnected" ||
+      mediaPc.iceConnectionState === "failed"
+    ) {
       scheduleMediaRecovery(`terputus (${mediaPc.iceConnectionState})`);
     }
   });
@@ -457,7 +490,10 @@ export function setupMediaCall(call, { outbound = false } = {}) {
     audioEl.muted = true;
     updateRemoteAudioGating();
     audioEl.play().catch(() => {
-      logRadio("[AUDIO] Ketuk layar untuk mengaktifkan suara masuk.", "text-amber-400");
+      logRadio(
+        "[AUDIO] Ketuk layar untuk mengaktifkan suara masuk.",
+        "text-amber-400",
+      );
     });
   });
 
@@ -491,7 +527,10 @@ export function handleIncomingData(remoteId, data) {
 
   switch (data.type) {
     case "HELLO":
-      peerInfo.callsign = String(data.callsign || remoteId).slice(0, MAX_CALLSIGN_LENGTH);
+      peerInfo.callsign = String(data.callsign || remoteId).slice(
+        0,
+        MAX_CALLSIGN_LENGTH,
+      );
       adoptFloorSnapshot(data.floor);
       renderPeersList();
 
@@ -532,11 +571,16 @@ export function handleIncomingData(remoteId, data) {
 
     case "PTT_STATE":
       peerInfo.isTalking = data.talking === true;
+
+      if (state.speechMode !== "floor") {
+        updateRemoteAudioGating();
+        renderPeersList();
+        break;
+      }
+
       if (peerInfo.isTalking) {
-        // Release pemegang lama bisa hilang (data channel unreliable).
-        // Bila pemegang tercatat sudah tidak bicara, lantai dialihkan ke
-        // pembicara aktif ini agar suaranya tidak ikut ter-mute.
         const currentHolder = state.floorHolderId;
+
         if (
           currentHolder &&
           currentHolder !== remoteId &&
@@ -545,6 +589,7 @@ export function handleIncomingData(remoteId, data) {
         ) {
           clearFloorForPeer(currentHolder);
         }
+
         handleFloorMessage(remoteId, {
           type: "FLOOR_CLAIM",
           holder: remoteId,

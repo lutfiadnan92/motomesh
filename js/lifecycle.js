@@ -2,11 +2,17 @@ import { DEFAULT_BITRATE } from "./config.js";
 import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
 import { clearActiveSession, getSavedSession } from "./session.js";
-import { logRadio, renderPeersList, showToast, updateConnectionStatus } from "./ui.js";
+import {
+  logRadio,
+  renderPeersList,
+  showToast,
+  updateConnectionStatus,
+} from "./ui.js";
 import {
   initAudioPipeline,
   setTransmissionState,
   stopAudioDeviceWatch,
+  stopVoiceActivityMonitor,
   resetFloorState,
 } from "./audio.js";
 import { requestScreenWakeLock } from "./wakelock.js";
@@ -25,6 +31,12 @@ export async function resumeSession() {
   state.bitrate = saved.bitrate || DEFAULT_BITRATE;
   state.windFilterEnabled = saved.windFilterEnabled ?? true;
   state.latchMode = saved.latchMode ?? true;
+  state.speechMode = saved.speechMode === "floor" ? "floor" : "voice";
+  state.voiceSensitivity = ["sensitive", "normal", "wind"].includes(
+    saved.voiceSensitivity,
+  )
+    ? saved.voiceSensitivity
+    : "wind";
 
   if (Array.isArray(saved.peers)) {
     saved.peers.forEach((peerId) => state.savedPeers.add(peerId));
@@ -151,6 +163,10 @@ export function leaveCommunicationSession() {
     state.sandboxMode = false;
     state.myId = "";
     state.isTransmitting = false;
+    state.isMicrophoneOpen = false;
+    state.isVoiceActive = false;
+    state.isForcedTransmitting = false;
+    stopVoiceActivityMonitor();
     resetFloorState();
 
     document.getElementById("remote-audio-container")?.replaceChildren();
@@ -177,7 +193,10 @@ export function leaveCommunicationSession() {
     updateConnectionStatus("Radio tidak aktif", "bg-gray-500");
   } catch (error) {
     console.error("[MotoMesh] Kesalahan saat Leave:", error);
-    logRadio("[WARN] Sesi dihentikan dengan pembersihan darurat.", "text-amber-400");
+    logRadio(
+      "[WARN] Sesi dihentikan dengan pembersihan darurat.",
+      "text-amber-400",
+    );
   } finally {
     state.leaving = false;
     showToast("Anda telah keluar dari komunikasi.");

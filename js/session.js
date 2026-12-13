@@ -12,6 +12,8 @@ export function saveActiveSession() {
       bitrate: state.bitrate,
       windFilterEnabled: state.windFilterEnabled,
       latchMode: state.latchMode,
+      speechMode: state.speechMode,
+      voiceSensitivity: state.voiceSensitivity,
       peers: Array.from(state.savedPeers),
     };
 
