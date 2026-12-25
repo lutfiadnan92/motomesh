@@ -2,6 +2,11 @@ import { DEFAULT_BITRATE } from "./config.js";
 
 export const state = {
   peer: null,
+  transport: "peerjs",
+  livekitRoom: null,
+  livekit: null,
+  livekitRoomCode: localStorage.getItem("konvoilink_livekit_room") || "",
+  livekitTokenUrl: localStorage.getItem("konvoilink_livekit_token_url") || "",
   active: false,
   myId: "",
   callsign: "RIDER",

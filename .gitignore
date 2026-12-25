@@ -2,3 +2,5 @@
 skills/
 rules.md
 index.js
+.netlify
+node_modules/

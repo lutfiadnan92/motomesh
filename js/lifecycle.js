@@ -19,6 +19,7 @@ import { requestScreenWakeLock } from "./wakelock.js";
 import { initPeerNetwork, resetSignalingState } from "./signaling.js";
 import { startPeerMaintenance, stopPeerMaintenance } from "./maintenance.js";
 import { abandonDial } from "./peers.js";
+import { leaveLiveKitSession, startLiveKitSession } from "./livekit.js";
 
 export async function resumeSession() {
   const saved = getSavedSession();
@@ -26,12 +27,17 @@ export async function resumeSession() {
   if (!saved) return;
 
   state.active = true;
+  state.transport = saved.transport === "livekit" ? "livekit" : "peerjs";
+  const isLiveKit = state.transport === "livekit";
   state.myId = saved.myId || generateShortId();
   state.callsign = saved.callsign || "RIDER";
+  state.livekitRoomCode = saved.livekitRoomCode || state.livekitRoomCode;
+  state.livekitTokenUrl = saved.livekitTokenUrl || state.livekitTokenUrl;
   state.bitrate = saved.bitrate || DEFAULT_BITRATE;
   state.windFilterEnabled = saved.windFilterEnabled ?? true;
   state.latchMode = saved.latchMode ?? true;
-  state.speechMode = saved.speechMode === "floor" ? "floor" : "voice";
+  state.speechMode =
+    isLiveKit || saved.speechMode === "floor" ? "floor" : "voice";
   state.voiceSensitivity = ["sensitive", "normal", "wind"].includes(
     saved.voiceSensitivity,
   )
@@ -44,10 +50,34 @@ export async function resumeSession() {
   }
 
   document.getElementById("my-callsign").textContent = state.callsign;
-  document.getElementById("network-mode-badge").textContent =
-    `${state.bitrate / 1000}K FEC`;
+  document.getElementById("network-mode-badge").textContent = isLiveKit
+    ? "LIVEKIT SFU"
+    : `${state.bitrate / 1000}K FEC`;
 
   await requestScreenWakeLock();
+
+  if (isLiveKit) {
+    const started = await startLiveKitSession({
+      tokenUrl: state.livekitTokenUrl,
+      roomCode: state.livekitRoomCode,
+    });
+
+    if (!started) {
+      state.active = false;
+      clearActiveSession();
+      showToast("Sesi LiveKit gagal dipulihkan. Silakan mulai ulang.", "alert");
+      window.dispatchEvent(new CustomEvent("konvoilink:session-ended"));
+    } else {
+      startPeerMaintenance();
+      logRadio(
+        `[RESUME] Sesi LiveKit dipulihkan (${state.callsign})`,
+        "text-emerald-400",
+      );
+      showToast("Sesi LiveKit dipulihkan otomatis!", "success");
+    }
+    return;
+  }
+
   await initAudioPipeline();
 
   if (!state.active) return;
@@ -76,6 +106,8 @@ export function leaveCommunicationSession() {
     stopPeerMaintenance();
     stopAudioDeviceWatch();
     resetSignalingState();
+
+    if (state.transport === "livekit") leaveLiveKitSession();
 
     for (const [peerId, info] of Array.from(state.connections.entries())) {
       try {

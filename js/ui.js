@@ -109,7 +109,7 @@ export function renderPeersList() {
     const avatarColor = avatarColors[index % avatarColors.length];
     let signalColor = "bg-emerald-400";
     let statusColor = "text-emerald-400";
-    let statusText = `${info.ping} ms`;
+    let statusText = info.isLiveKit ? "SFU" : `${info.ping} ms`;
 
     if (isWaiting) {
       signalColor = "bg-gray-500";
@@ -145,7 +145,7 @@ export function renderPeersList() {
         data-remove-peer="${escapeHtml(peerId)}"
         title="Hapus dari daftar"
         aria-label="Hapus ${escapeHtml(peerId)}"
-        class="absolute top-1 right-1 w-6 h-6 rounded-lg text-xs font-bold text-gray-500 hover:text-red-400 hover:bg-red-500/15 active:scale-95 transition"
+        class="absolute top-1 right-1 w-6 h-6 rounded-lg text-xs font-bold text-gray-500 hover:text-red-400 hover:bg-red-500/15 active:scale-95 transition ${state.transport === "livekit" ? "hidden" : ""}"
       >x</button>
       <div class="w-12 h-12 rounded-full border ${avatarColor} flex items-center justify-center text-sm font-extrabold">
         ${escapeHtml(initials)}

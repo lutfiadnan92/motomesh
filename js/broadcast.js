@@ -2,6 +2,11 @@ import { state } from "./state.js";
 import { logRadio } from "./ui.js";
 
 export function sendToPeer(peerId, info, payload) {
+  if (state.transport === "livekit" && state.livekit) {
+    state.livekit.send(peerId, payload);
+    return;
+  }
+
   if (info.isLocalBus && state.localBus) {
     state.localBus.postMessage({
       type: "LOCAL_PAYLOAD",
@@ -15,7 +20,14 @@ export function sendToPeer(peerId, info, payload) {
 }
 
 export function broadcastPayload(payload) {
-  state.connections.forEach((info, peerId) => sendToPeer(peerId, info, payload));
+  if (state.transport === "livekit" && state.livekit) {
+    state.livekit.broadcast(payload);
+    return;
+  }
+
+  state.connections.forEach((info, peerId) =>
+    sendToPeer(peerId, info, payload),
+  );
 }
 
 export function flushOfflineQueue() {
@@ -25,5 +37,8 @@ export function flushOfflineQueue() {
     broadcastPayload(state.offlineQueue.shift());
   }
 
-  logRadio("[SYNC] Antrean sinyal tertunda berhasil dikirim.", "text-emerald-400");
+  logRadio(
+    "[SYNC] Antrean sinyal tertunda berhasil dikirim.",
+    "text-emerald-400",
+  );
 }

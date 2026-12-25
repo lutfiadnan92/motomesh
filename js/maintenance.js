@@ -1,4 +1,8 @@
-import { HEARTBEAT_INTERVAL_MS, PEER_TIMEOUT_MS, RECONNECT_TICK_MS } from "./config.js";
+import {
+  HEARTBEAT_INTERVAL_MS,
+  PEER_TIMEOUT_MS,
+  RECONNECT_TICK_MS,
+} from "./config.js";
 import { state } from "./state.js";
 import { sendToPeer } from "./broadcast.js";
 import {
@@ -18,6 +22,8 @@ function checkHeartbeat() {
   if (expireStaleFloor()) renderPeersList();
 
   state.connections.forEach((info, peerId) => {
+    if (state.transport === "livekit") return;
+
     sendToPeer(peerId, info, { type: "PING", ts: now });
 
     if (now - info.lastPong > PEER_TIMEOUT_MS) timedOut.push(peerId);

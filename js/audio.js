@@ -415,11 +415,17 @@ function denyFloorAccess() {
   state.isTransmitting = false;
   window.dispatchEvent(new CustomEvent("ptt-change", { detail: false }));
 
-  if (state.gainNode && state.audioCtx) {
-    state.gainNode.gain.setTargetAtTime(0, state.audioCtx.currentTime, 0.01);
-  }
+  if (state.transport === "livekit") {
+    state.livekit?.setTransmitting(false);
+  } else {
+    if (state.gainNode && state.audioCtx) {
+      state.gainNode.gain.setTargetAtTime(0, state.audioCtx.currentTime, 0.01);
+    }
 
-  state.rawStream?.getAudioTracks().forEach((track) => (track.enabled = false));
+    state.rawStream
+      ?.getAudioTracks()
+      .forEach((track) => (track.enabled = false));
+  }
 
   playToneBeep(440, 0.07, "square");
   setTimeout(() => playToneBeep(440, 0.07, "square"), 120);
@@ -555,12 +561,19 @@ export function updateRemoteAudioGating() {
     el.muted = !audible;
 
     if (audible && el.paused && el.srcObject) {
-      el.play().catch(() => {});
+      el.play().catch(() => {
+        logRadio(
+          "[AUDIO] Ketuk layar untuk mengaktifkan suara masuk.",
+          "text-amber-400",
+        );
+      });
     }
   });
 }
 
 export function setTransmissionState(active, { floorYield = false } = {}) {
+  if (state.transport === "livekit" && !state.livekit) return false;
+
   if (state.speechMode === "voice") {
     if (active) return setForcedTransmission(true);
     setForcedTransmission(false);
@@ -589,33 +602,41 @@ function applyTransmissionHardware(active) {
   const wasTransmitting = state.isTransmitting;
   state.isTransmitting = active;
 
-  if (state.audioCtx && state.audioCtx.state === "suspended") {
-    state.audioCtx.resume();
-  }
-
-  if (active) {
-    if (state.gainNode && state.audioCtx) {
-      state.gainNode.gain.setTargetAtTime(
-        1.2,
-        state.audioCtx.currentTime,
-        0.01,
-      );
-    }
-    state.rawStream
-      ?.getAudioTracks()
-      .forEach((track) => (track.enabled = true));
-    state.processedStream
-      ?.getAudioTracks()
-      .forEach((track) => (track.enabled = true));
+  if (state.transport === "livekit") {
+    state.livekit?.setTransmitting(active);
   } else {
-    if (state.gainNode && state.audioCtx) {
-      state.gainNode.gain.setTargetAtTime(0, state.audioCtx.currentTime, 0.01);
+    if (state.audioCtx && state.audioCtx.state === "suspended") {
+      state.audioCtx.resume();
     }
-    const keepMonitoring =
-      state.speechMode === "voice" && state.isMicrophoneOpen;
-    state.rawStream
-      ?.getAudioTracks()
-      .forEach((track) => (track.enabled = keepMonitoring));
+
+    if (active) {
+      if (state.gainNode && state.audioCtx) {
+        state.gainNode.gain.setTargetAtTime(
+          1.2,
+          state.audioCtx.currentTime,
+          0.01,
+        );
+      }
+      state.rawStream
+        ?.getAudioTracks()
+        .forEach((track) => (track.enabled = true));
+      state.processedStream
+        ?.getAudioTracks()
+        .forEach((track) => (track.enabled = true));
+    } else {
+      if (state.gainNode && state.audioCtx) {
+        state.gainNode.gain.setTargetAtTime(
+          0,
+          state.audioCtx.currentTime,
+          0.01,
+        );
+      }
+      const keepMonitoring =
+        state.speechMode === "voice" && state.isMicrophoneOpen;
+      state.rawStream
+        ?.getAudioTracks()
+        .forEach((track) => (track.enabled = keepMonitoring));
+    }
   }
 
   if (wasTransmitting !== active) {
@@ -673,7 +694,9 @@ export function setMicrophoneOpen(open) {
 }
 
 export function applySpeechModeChange(mode) {
-  state.speechMode = mode === "floor" ? "floor" : "voice";
+  const nextMode =
+    state.transport === "livekit" || mode === "floor" ? "floor" : "voice";
+  state.speechMode = nextMode;
   stopVoiceActivityMonitor();
   state.isVoiceActive = false;
   state.isForcedTransmitting = false;
