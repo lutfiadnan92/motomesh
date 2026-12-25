@@ -18,31 +18,37 @@ MotoMesh adalah aplikasi web Walkie-Talkie (Push-to-Talk & Mesh Intercom) berbas
 
 - Sinyal Taktis Kilat (~32 Bytes): Tombol cepat (BAHAYA, BENSIN, MENEPI, SOS) mengirimkan paket mikroskopis yang tetap terkirim pada jaringan sangat lemah, lengkap dengan antrean otomatis (offline queue) jika sinyal sempat hilang.
 
-- Persistensi Sesi Otomatis (Anti-Refresh): Selama pengguna belum menekan tombol LEAVE, status sesi, ID rider, dan daftar rekan rombongan tersimpan otomatis sehingga halaman yang ter-refresh tidak sengaja akan langsung menyambung ulang.
+- Antarmuka Mobile Terbaru: Layar Masuk Cepat, panel ID SAYA di kartu Rombongan, kartu rider, Sinyal Kilat, ringkasan mode mic, dan Pengaturan Audio yang mudah diakses.
 
-- Ramah Pengendara (Glove-Friendly & Wake Lock): Tombol PTT raksasa yang mudah ditekan saat memakai sarung tangan, dukungan mode Kunci Mic, serta Screen Wake Lock API agar layar ponsel tidak mati otomatis selama perjalanan.
+- Persistensi Sesi Otomatis (Anti-Refresh): Selama pengguna belum menekan tombol KELUAR, status sesi, ID rider, dan daftar rekan rombongan tersimpan otomatis sehingga halaman yang ter-refresh tidak sengaja akan langsung menyambung ulang.
+
+- Ramah Pengendara (Glove-Friendly & Wake Lock): Tombol PTT raksasa yang mudah ditekan saat memakai sarung tangan, dukungan mode Otomatis/Bergantian serta Terbuka/Tahan, indikator warna state PTT, serta Screen Wake Lock API agar layar ponsel tidak mati otomatis selama perjalanan.
 
 ## Panduan Penggunaan Singkat
 
-Masuk ke Radio: Masukkan Callsign (nama panggilan), pilih profil kompresi jaringan (disarankan 8 kbps + FEC untuk jalur pegunungan/luar kota), lalu tekan AKTIFKAN RADIO TOURING.
+#### Masuk Cepat
+
+Isi Nama Panggilan, pilih Mode Sinyal (Hemat, Standar, atau Jernih), lalu tekan MULAI RADIO. Gunakan Pengaturan Lanjutan jika perlu mengubah server TURN atau konfigurasi jaringan.
 
 #### Hubungkan Rombongan:
 
-Salin ID Anda (misal: MT-8X9K) di pojok kanan atas dan bagikan ke rekan touring.
+Buka kartu Rombongan dan gunakan panel ID SAYA untuk melihat callsign serta ID rider. Tekan Salin untuk membagikan ID kepada rekan touring.
 
-Rekan lain cukup memasukkan ID tersebut pada kolom Masukkan ID Rider teman... lalu tekan Gabung. Koneksi akan membentuk jaringan mesh otomatis ke seluruh anggota grup.
+Rekan lain dapat menekan + Gabung pada kartu Rombongan, memasukkan ID teman, lalu menekan Gabung. Koneksi akan membentuk jaringan mesh otomatis.
 
 #### Berkomunikasi:
 
-Gunakan mode Tahan (PTT) untuk berbicara seperti handy talky, atau pilih Kunci Mic jika menggunakan intercom helm/earphone Bluetooth.
+Gunakan ringkasan mode di atas tombol mic untuk membuka Pengaturan Audio. Pilih Mode Bicara Otomatis atau Bergantian, serta Tombol Mic Terbuka atau Tahan.
+
+Warna PTT menunjukkan state: abu-abu untuk standby, hijau saat Otomatis dan mic terbuka, serta orange saat MENGUDARA.
 
 #### Mengakhiri Sesi:
 
-Tekan tombol LEAVE di pojok kanan atas apabila touring telah selesai untuk memutus koneksi dan menonaktifkan mikrofon.
+Tekan KELUAR di pojok kanan atas apabila touring telah selesai untuk memutus koneksi dan menonaktifkan mikrofon.
 
 ## Teknologi yang Digunakan
 
-HTML5 & Tailwind CSS — Antarmuka gelap kontras tinggi (asphalt dark theme) yang nyaman dilihat siang maupun malam hari.
+HTML5, Tailwind CSS & Alpine.js — Antarmuka gelap kontras tinggi (asphalt dark theme) yang nyaman dilihat siang maupun malam hari.
 
 WebRTC & PeerJS — Komunikasi suara dan pertukaran data peer-to-peer secara real-time.
 

@@ -40,7 +40,8 @@ export function logRadio(text, colorClass = "text-gray-300") {
 
 export function updateConnectionStatus(text, dotClass) {
   document.getElementById("connection-status-text").textContent = text;
-  document.getElementById("status-dot").className = `w-3 h-3 rounded-full ${dotClass}`;
+  document.getElementById("status-dot").className =
+    `w-3 h-3 rounded-full ${dotClass}`;
 }
 
 export function renderPeersList() {
@@ -66,54 +67,78 @@ export function renderPeersList() {
   });
 
   if (rows.length === 0) {
-    listEl.innerHTML = `<div class="text-center py-3 text-xs text-gray-500 border border-dashed border-asphalt-800 rounded-xl">Belum ada rider terhubung. Bagikan ID Anda atau masukkan ID teman.</div>`;
+    listEl.innerHTML = `<div class="col-span-3 text-center py-4 px-3 text-xs text-gray-400 border border-dashed border-asphalt-700 rounded-2xl">Belum ada rider terhubung.</div>`;
     return;
   }
 
   listEl.innerHTML = "";
-  rows.forEach(([peerId, info]) => {
+  const avatarColors = [
+    "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
+    "bg-pink-500/20 text-pink-300 border-pink-400/40",
+    "bg-sky-500/20 text-sky-300 border-sky-400/40",
+    "bg-amber-500/20 text-amber-300 border-amber-400/40",
+  ];
+
+  rows.forEach(([peerId, info], index) => {
     const isWaiting = info.routeType === "MENUNGGU";
     const isConnecting = info.routeType === "MENGHUBUNGKAN";
-    let pingColor = "text-emerald-400";
-
-    if (isWaiting) pingColor = "text-gray-500";
-    else if (info.ping > 250) pingColor = "text-red-400";
-    else if (info.ping > 110) pingColor = "text-amber-400";
-
-    const routeBadge = isWaiting
-      ? `<span class="text-[9px] font-mono bg-asphalt-800 text-gray-400 border border-asphalt-700 px-1.5 py-0.5 rounded">MENUNGGU</span>`
-      : isConnecting
-        ? `<span class="text-[9px] font-mono bg-blue-500/15 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded">MENGHUBUNGKAN</span>`
-        : info.routeType === "TURN RELAY"
-          ? `<span class="text-[9px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded">TURN</span>`
-          : `<span class="text-[9px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded">${info.routeType || "P2P"}</span>`;
     const isTalking = !!info.isTalking || peerId === state.floorHolderId;
-    const talkingBadge = isTalking
-      ? `<span class="text-[10px] bg-brand-orange text-white font-bold px-2 py-0.5 rounded animate-pulse">BICARA</span>`
-      : routeBadge;
+    const callsign = info.callsign || peerId;
+    const initials = callsign.trim().slice(0, 2).toUpperCase() || "?";
+    const avatarColor = avatarColors[index % avatarColors.length];
+    let signalColor = "bg-emerald-400";
+    let statusColor = "text-emerald-400";
+    let statusText = `${info.ping} ms`;
+
+    if (isWaiting) {
+      signalColor = "bg-gray-500";
+      statusColor = "text-gray-500";
+      statusText = "MENUNGGU";
+    } else if (isConnecting) {
+      signalColor = "bg-blue-400";
+      statusColor = "text-blue-400";
+      statusText = "MENGHUBUNGKAN";
+    } else if (info.ping > 250) {
+      signalColor = "bg-red-400";
+      statusColor = "text-red-400";
+    } else if (info.ping > 110) {
+      signalColor = "bg-amber-400";
+      statusColor = "text-amber-400";
+    } else if (info.routeType === "TURN RELAY") {
+      statusText = "TURN";
+      statusColor = "text-amber-400";
+    }
+
+    if (isTalking) {
+      signalColor = "bg-brand-orange";
+      statusColor = "text-brand-orange";
+      statusText = "BICARA";
+    }
+
     const item = document.createElement("div");
 
-    item.className = `flex items-center justify-between bg-asphalt-950 border ${isTalking ? "border-brand-orange" : "border-asphalt-800"} rounded-xl px-3 py-2`;
-    // callsign berasal dari rekan (tidak tepercaya), wajib di-escape
+    item.className = `relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border bg-asphalt-950 px-2 py-3 text-center ${isTalking ? "border-brand-orange" : "border-asphalt-800"}`;
     item.innerHTML = `
-      <div class="flex items-center gap-2.5">
-        <div class="w-2.5 h-2.5 rounded-full ${isTalking ? "bg-brand-orange animate-ping" : isWaiting ? "bg-gray-500" : "bg-emerald-500"}"></div>
-        <div>
-          <div class="text-xs font-bold text-white">${escapeHtml(info.callsign)}</div>
-          <div class="text-[10px] font-mono text-gray-500">${escapeHtml(peerId)}</div>
-        </div>
+      <button
+        type="button"
+        data-remove-peer="${escapeHtml(peerId)}"
+        title="Hapus dari daftar"
+        aria-label="Hapus ${escapeHtml(peerId)}"
+        class="absolute top-1 right-1 w-6 h-6 rounded-lg text-xs font-bold text-gray-500 hover:text-red-400 hover:bg-red-500/15 active:scale-95 transition"
+      >x</button>
+      <div class="w-12 h-12 rounded-full border ${avatarColor} flex items-center justify-center text-sm font-extrabold">
+        ${escapeHtml(initials)}
       </div>
-      <div class="flex items-center gap-2">
-        ${talkingBadge}
-        <span class="font-mono text-xs font-bold ${pingColor}">${isWaiting || isConnecting ? "-" : `${info.ping} ms`}</span>
-        <button
-          type="button"
-          data-remove-peer="${escapeHtml(peerId)}"
-          title="Hapus dari daftar"
-          aria-label="Hapus ${escapeHtml(peerId)}"
-          class="w-6 h-6 rounded-lg text-xs font-bold text-gray-500 hover:text-red-400 hover:bg-red-500/15 active:scale-95 transition"
-        >x</button>
+      <div class="max-w-full truncate text-xs font-bold uppercase text-white" title="${escapeHtml(callsign)}">
+        ${escapeHtml(callsign)}
       </div>
+      <div class="flex h-4 items-end gap-0.5" aria-hidden="true">
+        <span class="w-1 h-1.5 rounded-full ${signalColor}"></span>
+        <span class="w-1 h-2.5 rounded-full ${signalColor}"></span>
+        <span class="w-1 h-3.5 rounded-full ${signalColor}"></span>
+        <span class="w-1 h-4 rounded-full ${signalColor}"></span>
+      </div>
+      <div class="text-[9px] font-mono ${statusColor}">${escapeHtml(statusText)}</div>
     `;
     listEl.appendChild(item);
   });

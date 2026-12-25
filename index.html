@@ -24,6 +24,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./index.css" />
+    <link rel="icon" type="image/x-icon" href="./icons/favicon-32.png" />
     <script>
       tailwind.config = {
         darkMode: "class",
@@ -39,6 +40,7 @@
                 900: "#11151c",
                 800: "#1a202c",
                 700: "#2d3748",
+                600: "#3f4b5e",
               },
               brand: {
                 orange: "#ff5500",
@@ -63,253 +65,987 @@
     x-data="motoMeshApp"
     @ptt-change.window="isTransmitting = $event.detail"
     @mic-open-change.window="isMicrophoneOpen = $event.detail"
-    class="min-h-screen flex flex-col justify-between antialiased selection:bg-brand-orange selection:text-white"
+    class="min-h-[100dvh] bg-asphalt-950 text-white flex flex-col antialiased selection:bg-brand-orange selection:text-white"
   >
     <div
-      id="setup-overlay"
-      x-show="setupOpen"
-      class="fixed inset-0 z-50 bg-asphalt-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      x-data="{
+        settingsOpen: false,
+        advancedSetupOpen: false,
+        logOpen: false,
+        addRiderOpen: false
+      }"
+      @keydown.escape.window="settingsOpen = false"
+      class="flex-1 flex flex-col min-h-[100dvh]"
     >
       <div
-        class="w-full max-w-md bg-asphalt-900 border border-asphalt-700 rounded-2xl p-6 shadow-2xl my-auto"
+        id="setup-overlay"
+        x-show="setupOpen"
+        class="fixed inset-0 z-50 bg-asphalt-950/98 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
       >
-        <div class="flex items-center gap-3 mb-4">
-          <div
-            class="w-12 h-12 rounded-xl bg-brand-orange/20 border border-brand-orange/40 flex items-center justify-center text-brand-orange"
-          >
-            <svg
-              class="w-7 h-7"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div
+          class="w-full max-w-md bg-asphalt-900 border border-asphalt-700/80 rounded-3xl p-6 shadow-2xl my-auto"
+        >
+          <div class="flex flex-col items-center text-center mb-6">
+            <div
+              class="w-16 h-16 rounded-2xl bg-brand-orange/15 border border-brand-orange/40 flex items-center justify-center text-brand-orange mb-3 shadow-lg shadow-brand-orange/10"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"
-              ></path>
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-xl font-extrabold tracking-tight text-white">
-              MOTO<span class="text-brand-orange">MESH</span>
+              <svg
+                class="w-9 h-9"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 9h16v11H4zM7 9l10-5M9 14a2 2 0 104 0 2 2 0 00-4 0M14 13h4M14 16h4"
+                ></path>
+              </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-white">
+              MOTOMESH
             </h1>
-            <p class="text-xs text-gray-400">
-              Ultra-Low Latency Touring Intercom
+            <h2 class="text-xl font-bold text-white mt-4">Masuk Cepat</h2>
+            <p class="text-sm text-gray-400 mt-1">
+              Hubungkan intercom rombongan
             </p>
           </div>
-        </div>
 
-        <div class="space-y-3.5">
-          <div>
-            <label
-              class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1"
-              >Callsign / Nama Rider</label
-            >
-            <input
-              type="text"
-              id="rider-name-input"
-              x-model="callsignInput"
-              @keydown.enter="startSystem()"
-              maxlength="16"
-              required
-              aria-required="true"
-              autocomplete="nickname"
-              placeholder="contoh: RIDER-01 / ANDI"
-              class="w-full bg-asphalt-950 border border-asphalt-700 rounded-xl px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-brand-orange transition"
-            />
-          </div>
-
-          <div>
-            <label
-              class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1"
-              >Profil Kompresi Jaringan</label
-            >
-            <select
-              id="bandwidth-profile"
-              x-model="bitrateInput"
-              class="w-full bg-asphalt-950 border border-asphalt-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-orange"
-            >
-              <option value="8000">
-                Sinyal Ekstrem / Gunung (8 kbps + FEC)
-              </option>
-              <option value="14000" selected>
-                Touring Standar (14 kbps + Filter Angin)
-              </option>
-              <option value="24000">4G/5G Stabil (24 kbps Jernih)</option>
-            </select>
-          </div>
-
-          <div
-            class="bg-asphalt-950/90 border border-asphalt-800 rounded-xl p-3"
-          >
-            <div class="flex items-center justify-between">
-              <div>
-                <div
-                  class="text-xs font-bold text-gray-200 flex items-center gap-1.5"
-                >
-                  <span>Relay TURN Server (4G/5G CGNAT)</span>
-                  <span
-                    class="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono"
-                    >AKTIF</span
-                  >
-                </div>
-                <p class="text-[11px] text-gray-400 mt-0.5">
-                  Menjamin koneksi tembus antar operator seluler
-                </p>
-              </div>
-              <button
-                type="button"
-                id="toggle-custom-turn-btn"
-                @click="customTurnOpen = !customTurnOpen"
-                class="text-[11px] font-mono text-brand-orange hover:underline"
+          <div class="space-y-4">
+            <div>
+              <label
+                for="rider-name-input"
+                class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1.5"
               >
-                Kustomisasi
-              </button>
-            </div>
-
-            <div
-              id="custom-turn-panel"
-              x-show="customTurnOpen"
-              x-cloak
-              class="mt-3 pt-3 border-t border-asphalt-800 space-y-2"
-            >
-              <p class="text-[10px] text-gray-400 leading-relaxed">
-                Masukkan kredensial TURN gratis (misal dari <b>Metered.ca</b>)
-                jika ingin menggunakan server pribadi, atau biarkan kosong untuk
-                memakai TURN bawaan.
-              </p>
-              <input
-                type="text"
-                id="turn-url-input"
-                x-model="turnUrl"
-                placeholder="turn:a.relay.metered.ca:80"
-                class="w-full bg-asphalt-900 border border-asphalt-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
-              />
-              <div class="grid grid-cols-2 gap-2">
+                Nama Panggilan
+              </label>
+              <div class="relative">
                 <input
                   type="text"
-                  id="turn-user-input"
-                  x-model="turnUser"
-                  placeholder="Username TURN"
-                  class="w-full bg-asphalt-900 border border-asphalt-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
+                  id="rider-name-input"
+                  x-model="callsignInput"
+                  @keydown.enter="startSystem()"
+                  maxlength="16"
+                  required
+                  aria-required="true"
+                  autocomplete="nickname"
+                  placeholder="contoh: ANDI / RIDER-01"
+                  class="w-full h-14 bg-asphalt-950 border border-asphalt-700 rounded-2xl px-4 pr-12 text-white font-bold text-base tracking-wide placeholder-gray-600 focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/25 transition"
                 />
-                <input
-                  type="password"
-                  id="turn-pass-input"
-                  x-model="turnPass"
-                  placeholder="Credential / Password"
-                  class="w-full bg-asphalt-900 border border-asphalt-700 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
-                />
+                <svg
+                  class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L8 18l-4 1 1-4L16.5 3.5z"
+                  ></path>
+                </svg>
               </div>
             </div>
-          </div>
 
-          <div
-            class="bg-asphalt-950/60 border border-asphalt-800/80 rounded-xl p-2.5 text-[11px] text-gray-400 space-y-1"
-          >
-            <div class="flex items-center gap-2 text-emerald-400 font-medium">
-              <span>●</span> STUN + TURN Relay Siap (Tembus Firewall Seluler)
+            <div>
+              <span
+                class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1.5"
+              >
+                Mode Sinyal
+              </span>
+              <select
+                id="bandwidth-profile"
+                x-ref="bwSelect"
+                x-model="bitrateInput"
+                class="sr-only"
+                aria-hidden="true"
+                tabindex="-1"
+              >
+                <option value="8000">
+                  Sinyal Ekstrem / Gunung (8 kbps + FEC)
+                </option>
+                <option value="14000" selected>
+                  Touring Standar (14 kbps + Filter Angin)
+                </option>
+                <option value="24000">4G/5G Stabil (24 kbps Jernih)</option>
+              </select>
+              <div
+                class="grid grid-cols-3 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
+              >
+                <button
+                  type="button"
+                  @click="bitrateInput = '8000'; $refs.bwSelect.value = '8000'; $refs.bwSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="String(bitrateInput) === '8000' ? 'bg-asphalt-800 text-white border border-asphalt-600 shadow-sm' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[48px] rounded-xl px-2 py-2 text-xs font-bold transition flex flex-col items-center justify-center"
+                >
+                  <span>Hemat</span>
+                </button>
+                <button
+                  type="button"
+                  @click="bitrateInput = '14000'; $refs.bwSelect.value = '14000'; $refs.bwSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="String(bitrateInput) === '14000' ? 'bg-asphalt-800 text-white border border-asphalt-600 shadow-sm' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[48px] rounded-xl px-2 py-2 text-xs font-bold transition flex flex-col items-center justify-center"
+                >
+                  <span>Standar</span>
+                </button>
+                <button
+                  type="button"
+                  @click="bitrateInput = '24000'; $refs.bwSelect.value = '24000'; $refs.bwSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="String(bitrateInput) === '24000' ? 'bg-asphalt-800 text-white border border-asphalt-600 shadow-sm' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[48px] rounded-xl px-2 py-2 text-xs font-bold transition flex flex-col items-center justify-center"
+                >
+                  <span>Jernih</span>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 text-amber-400 font-medium">
-              <span>●</span> Screen Wake Lock (Layar Tetap Menyala Saat Touring)
-            </div>
-            <div class="flex items-center gap-2 text-sky-400 font-medium">
-              <span>●</span> Floor Control: satu rider bicara bergantian, mic
-              lain ditahan
-            </div>
-          </div>
 
-          <button
-            id="start-system-btn"
-            @click="startSystem()"
-            class="w-full bg-brand-orange hover:bg-orange-600 active:scale-[0.98] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-brand-orange/25 transition flex items-center justify-center gap-2"
-          >
-            <span>AKTIFKAN RADIO TOURING</span>
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+            <div class="pt-1">
+              <button
+                type="button"
+                @click="advancedSetupOpen = !advancedSetupOpen"
+                class="w-full py-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-gray-200 transition"
+              >
+                <span>Pengaturan Lanjutan</span>
+                <svg
+                  class="w-4 h-4 transition-transform duration-200"
+                  :class="advancedSetupOpen ? 'rotate-180' : ''"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7"
+                  ></path>
+                </svg>
+              </button>
+
+              <div x-show="advancedSetupOpen" x-cloak class="mt-2 space-y-3">
+                <div
+                  class="bg-asphalt-950/90 border border-asphalt-800 rounded-2xl p-3.5"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div
+                        class="text-xs font-bold text-gray-200 flex items-center gap-1.5"
+                      >
+                        <span>Server Relay (TURN)</span>
+                        <span
+                          class="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono"
+                          >AKTIF</span
+                        >
+                      </div>
+                      <p class="text-[11px] text-gray-400 mt-0.5">
+                        Membantu tetap terhubung antar operator seluler
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      id="toggle-custom-turn-btn"
+                      @click="customTurnOpen = !customTurnOpen"
+                      class="text-xs font-semibold text-brand-orange hover:underline shrink-0"
+                    >
+                      Ubah
+                    </button>
+                  </div>
+
+                  <div
+                    id="custom-turn-panel"
+                    x-show="customTurnOpen"
+                    x-cloak
+                    class="mt-3 pt-3 border-t border-asphalt-800 space-y-2"
+                  >
+                    <p class="text-[11px] text-gray-400 leading-relaxed">
+                      Isi kredensial TURN pribadi (misal dari
+                      <b>Metered.ca</b>), atau biarkan kosong untuk memakai
+                      server bawaan.
+                    </p>
+                    <input
+                      type="text"
+                      id="turn-url-input"
+                      x-model="turnUrl"
+                      placeholder="turn:a.relay.metered.ca:80"
+                      class="w-full bg-asphalt-900 border border-asphalt-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
+                    />
+                    <div class="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        id="turn-user-input"
+                        x-model="turnUser"
+                        placeholder="Username TURN"
+                        class="w-full bg-asphalt-900 border border-asphalt-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
+                      />
+                      <input
+                        type="password"
+                        id="turn-pass-input"
+                        x-model="turnPass"
+                        placeholder="Password"
+                        class="w-full bg-asphalt-900 border border-asphalt-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-brand-orange"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  class="bg-asphalt-950/60 border border-asphalt-800/80 rounded-2xl p-3 text-xs text-gray-400 space-y-1.5"
+                >
+                  <div class="flex items-center gap-2 text-emerald-400">
+                    <span>●</span> Koneksi siap menembus jaringan 4G/5G luar
+                    kota
+                  </div>
+                  <div class="flex items-center gap-2 text-amber-400">
+                    <span>●</span> Layar otomatis dijaga tetap menyala saat
+                    jalan
+                  </div>
+                  <div class="flex items-center gap-2 text-sky-400">
+                    <span>●</span> Mendukung mode bebas &amp; bergantian (HT)
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              id="start-system-btn"
+              @click="startSystem()"
+              class="w-full h-14 bg-brand-orange hover:bg-orange-600 active:scale-[0.98] text-white font-extrabold text-base tracking-wide rounded-2xl shadow-lg shadow-brand-orange/30 transition flex items-center justify-center gap-2.5 mt-2"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 10V3L4 14h7v7l9-11h-7z"
-              ></path>
-            </svg>
-          </button>
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.2"
+                  d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0"
+                ></path>
+              </svg>
+              <span>MULAI RADIO</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <header
-      class="bg-asphalt-900 border-b border-asphalt-800 px-4 py-3 sticky top-0 z-30"
-    >
-      <div class="max-w-lg mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div
-            id="status-dot"
-            class="w-3 h-3 rounded-full bg-amber-500 animate-pulse"
-          ></div>
-          <div>
-            <div class="flex items-center gap-1.5">
+      <header
+        class="bg-asphalt-900/95 backdrop-blur border-b border-asphalt-800 px-4 py-2.5 sticky top-0 z-30"
+      >
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div
+              id="status-dot"
+              class="w-3 h-3 rounded-full bg-amber-500 animate-pulse shrink-0"
+            ></div>
+            <div class="min-w-0">
               <button
                 type="button"
                 @click="reloadPage()"
-                class="font-extrabold text-sm tracking-wide text-white transition active:scale-95"
+                class="font-extrabold text-sm tracking-wide text-white leading-tight block transition active:scale-95"
                 title="Muat ulang halaman"
               >
                 MOTOMESH
               </button>
+              <p
+                id="connection-status-text"
+                class="text-[11px] text-gray-400 truncate leading-tight"
+              >
+                Menyiapkan radio...
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              @click="settingsOpen = true"
+              class="w-11 h-11 bg-asphalt-800 hover:bg-asphalt-700 active:scale-95 border border-asphalt-700 text-gray-200 rounded-xl flex items-center justify-center transition"
+              aria-label="Buka Pengaturan Audio"
+              title="Pengaturan Audio"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                ></path>
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                ></path>
+              </svg>
+            </button>
+
+            <button
+              id="leave-session-btn"
+              @click="leaveModalOpen = true"
+              class="h-11 px-2.5 bg-red-500/15 hover:bg-red-500/25 active:scale-95 border border-red-500/40 text-red-400 rounded-xl transition flex flex-col items-center justify-center"
+              title="Keluar dari sesi komunikasi"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                ></path>
+              </svg>
+              <span class="text-[9px] font-bold mt-0.5">KELUAR</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main
+        class="flex-1 max-w-lg w-full mx-auto px-4 py-3 flex flex-col gap-3.5"
+      >
+        <button
+          id="install-app-btn"
+          type="button"
+          hidden
+          class="w-full bg-brand-orange/15 hover:bg-brand-orange/25 border border-brand-orange/40 text-brand-orange rounded-2xl px-4 py-2.5 text-xs font-bold transition flex items-center justify-center gap-2"
+        >
+          <span>Pasang MotoMesh di Layar Utama</span>
+        </button>
+
+        <section
+          class="bg-asphalt-900 border border-asphalt-800 rounded-3xl p-4"
+        >
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <svg
+                class="w-4 h-4 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+                ></path>
+              </svg>
+              <h2 class="text-sm font-bold text-white">
+                Rombongan (<span id="peer-count">0</span>)
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              @click="addRiderOpen = !addRiderOpen"
+              class="min-h-[40px] bg-brand-orange hover:bg-orange-600 active:scale-95 text-white font-bold text-xs px-4 rounded-xl transition flex items-center justify-center"
+              aria-label="Tambah rider"
+              title="Tambah rider"
+              :aria-expanded="addRiderOpen"
+            >
+              <span x-text="addRiderOpen ? 'Tutup' : '+ Gabung'"></span>
+            </button>
+          </div>
+
+          <div
+            class="mb-3 rounded-2xl border border-asphalt-700 bg-asphalt-950 p-3"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div
+                  class="text-[10px] font-bold uppercase tracking-wider text-gray-500"
+                >
+                  ID Saya
+                </div>
+                <div
+                  id="my-callsign"
+                  class="truncate text-sm font-extrabold uppercase text-white"
+                >
+                  BELUM AKTIF
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div
+                  id="my-peer-id"
+                  class="font-mono text-xs font-bold text-emerald-400"
+                >
+                  ------
+                </div>
+                <button
+                  id="copy-id-btn"
+                  type="button"
+                  @click="copyId()"
+                  class="min-h-[36px] bg-asphalt-800 hover:bg-asphalt-700 border border-asphalt-600 rounded-xl px-2.5 py-1.5 text-gray-200 transition flex items-center gap-1.5 active:scale-95"
+                  title="Salin ID"
+                >
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                    ></path>
+                  </svg>
+                  <span class="text-xs font-bold">Salin</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="addRiderOpen" x-cloak class="flex gap-2 mb-3">
+            <input
+              type="text"
+              id="target-peer-input"
+              x-model="targetPeerId"
+              @keydown.enter="connectPeer(); $event.target.blur()"
+              placeholder="Masukkan ID teman..."
+              class="flex-1 h-12 bg-asphalt-950 border border-asphalt-700 rounded-2xl px-4 text-sm font-mono uppercase text-white placeholder-gray-500 focus:outline-none focus:border-brand-orange transition"
+            />
+            <button
+              id="connect-peer-btn"
+              @click="connectPeer()"
+              class="h-12 bg-asphalt-800 hover:bg-asphalt-700 active:scale-95 text-white font-bold px-5 rounded-2xl border border-asphalt-600 text-sm transition shrink-0"
+            >
+              Gabung
+            </button>
+          </div>
+
+          <div
+            id="peers-list"
+            class="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-0.5"
+          >
+            <div
+              id="empty-peers-msg"
+              class="col-span-3 text-center py-4 px-3 text-xs text-gray-400 border border-dashed border-asphalt-700 rounded-2xl leading-relaxed"
+            >
+              Belum ada rider terhubung.
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="bg-asphalt-900 border border-asphalt-800 rounded-3xl p-4"
+          aria-label="Sinyal kilat"
+        >
+          <h2 class="text-sm font-bold text-white mb-3">Sinyal Kilat</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              @click="sendBeacon('HAZARD', 'AWAS BAHAYA / LUBANG!')"
+              class="min-h-[104px] bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.97] text-amber-400 border border-amber-500/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition"
+            >
+              <svg
+                class="w-9 h-9"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"
+                ></path>
+              </svg>
+              <span class="text-sm font-extrabold tracking-wide">BAHAYA</span>
+            </button>
+
+            <button
+              type="button"
+              @click="sendBeacon('FUEL', 'BUTUH ISI BENSIN')"
+              class="min-h-[104px] bg-blue-500/10 hover:bg-blue-500/20 active:scale-[0.97] text-blue-400 border border-blue-500/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition"
+            >
+              <svg
+                class="w-9 h-9"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 22V4a2 2 0 012-2h8a2 2 0 012 2v18M2 22h14M6 6h6v5H6zM15 8h3l3 3v7a2 2 0 01-4 0v-5h-2"
+                ></path>
+              </svg>
+              <span class="text-sm font-extrabold tracking-wide">BENSIN</span>
+            </button>
+
+            <button
+              type="button"
+              @click="sendBeacon('STOP', 'MENEPI / ISTIRAHAT')"
+              class="min-h-[104px] bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-[0.97] text-emerald-400 border border-emerald-500/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition"
+            >
+              <svg
+                class="w-9 h-9"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="17" r="3"></circle>
+                <circle cx="19" cy="17" r="3"></circle>
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M8 17h5l3-8h3M5 17l4-8h4l3 8M9 9h5M14 5h3l2 4"
+                ></path>
+              </svg>
+              <span class="text-sm font-extrabold tracking-wide">MENEPI</span>
+            </button>
+
+            <button
+              type="button"
+              @click="sendBeacon('SOS', 'DARURAT / TROUBLE MOTOR!')"
+              class="min-h-[104px] bg-red-500/10 hover:bg-red-500/20 active:scale-[0.97] text-red-400 border border-red-500/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition"
+            >
+              <svg
+                class="w-9 h-9"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"
+                ></path>
+              </svg>
+              <span class="text-sm font-extrabold tracking-wide">SOS</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer
+        class="bg-asphalt-950/95 backdrop-blur px-4 pt-3 pb-6 sticky bottom-0 z-30"
+      >
+        <div class="max-w-lg mx-auto flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            @click="settingsOpen = true"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-asphalt-950 border border-asphalt-800 hover:border-asphalt-600 text-xs text-gray-300 transition"
+          >
+            <span
+              class="w-2 h-2 rounded-full"
+              :class="latchMode ? 'bg-emerald-400' : 'bg-brand-orange'"
+            ></span>
+            <span
+              x-text="latchMode ? 'Mode: Mic Terbuka' : 'Mode: Tahan Bicara'"
+            ></span>
+            <span class="text-gray-500">·</span>
+            <span
+              x-text="speechMode === 'voice' ? 'Otomatis' : 'Bergantian'"
+            ></span>
+            <span class="text-gray-500">·</span>
+            <span class="text-brand-orange font-semibold">Ubah</span>
+          </button>
+
+          <div class="relative w-full">
+            <div
+              id="ptt-ring"
+              :class="isTransmitting ? 'absolute inset-0 rounded-3xl bg-brand-orange/35 ptt-active-ring pointer-events-none' : 'hidden absolute inset-0 rounded-3xl bg-brand-orange/30 pointer-events-none'"
+            ></div>
+            <button
+              id="ptt-button"
+              @pointerdown.prevent="pressPtt()"
+              @pointerup.window="releasePtt()"
+              @pointercancel.window="releasePtt()"
+              @pointerleave="releasePtt()"
+              :class="isTransmitting
+                ? 'relative w-full h-28 rounded-3xl bg-brand-orange border-2 border-orange-300 scale-[0.985] flex items-center justify-center gap-4 px-5 shadow-xl shadow-brand-orange/25 transition-all duration-100 touch-none'
+                : (speechMode === 'voice' && isMicrophoneOpen
+                  ? 'relative w-full h-28 rounded-3xl bg-emerald-600/25 border-2 border-emerald-400 flex items-center justify-center gap-4 px-5 shadow-xl shadow-emerald-500/15 transition-all duration-100 touch-none'
+                  : 'relative w-full h-28 rounded-3xl bg-asphalt-800 border-2 border-asphalt-700 active:border-brand-orange flex items-center justify-center gap-4 px-5 shadow-xl transition-all duration-100 touch-none')"
+            >
+              <svg
+                id="mic-icon"
+                :class="isTransmitting ? 'w-11 h-11 text-white shrink-0 transition-colors' : (speechMode === 'voice' && isMicrophoneOpen ? 'w-11 h-11 text-emerald-300 shrink-0 transition-colors' : 'w-11 h-11 text-white shrink-0 transition-colors')"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.2"
+                  d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+                ></path>
+              </svg>
+              <div class="text-left min-w-0">
+                <div
+                  id="ptt-label"
+                  class="text-xl font-extrabold tracking-wide leading-tight"
+                  :class="isTransmitting ? 'text-white' : (speechMode === 'voice' && isMicrophoneOpen ? 'text-emerald-200' : 'text-white')"
+                  x-text="isTransmitting ? 'MENGUDARA' : (speechMode === 'voice' ? (latchMode ? (isMicrophoneOpen ? 'MIC TERBUKA' : 'BUKA MIC') : 'TAHAN BICARA') : (latchMode ? 'KUNCI MIC' : 'TAHAN BICARA'))"
+                ></div>
+                <div
+                  id="ptt-sublabel"
+                  class="text-xs leading-snug mt-0.5"
+                  :class="isTransmitting ? 'text-orange-100' : (speechMode === 'voice' && isMicrophoneOpen ? 'text-emerald-100/80' : 'text-gray-400')"
+                  x-text="isTransmitting ? 'Suara Anda terdengar rombongan' : (speechMode === 'voice' && isMicrophoneOpen ? 'Bicara saja, ketuk lagi untuk tutup' : (speechMode === 'voice' ? (latchMode ? 'Ketuk untuk mulai standby suara' : 'Tahan untuk berbicara') : (latchMode ? 'Ketuk untuk mulai bicara' : 'Tahan untuk berbicara')))"
+                ></div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <div
+        x-show="settingsOpen"
+        x-cloak
+        class="fixed inset-0 z-40 flex items-end justify-center"
+      >
+        <div
+          @click="settingsOpen = false"
+          class="fixed inset-0 bg-asphalt-950/75 backdrop-blur-sm"
+        ></div>
+
+        <div
+          class="relative w-full max-w-lg bg-asphalt-900 border-t border-x border-asphalt-700 rounded-t-3xl px-5 pt-3 pb-6 shadow-2xl max-h-[85dvh] overflow-y-auto z-10"
+        >
+          <div
+            class="w-12 h-1.5 rounded-full bg-asphalt-700 mx-auto mb-4"
+          ></div>
+
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-extrabold text-white">Pengaturan Audio</h2>
+            <button
+              type="button"
+              @click="settingsOpen = false"
+              class="w-9 h-9 rounded-xl bg-asphalt-800 text-gray-300 hover:text-white flex items-center justify-center transition"
+              aria-label="Tutup Pengaturan"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label
+                for="speech-mode-select"
+                class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
+              >
+                Mode Bicara
+              </label>
+              <select
+                id="speech-mode-select"
+                x-ref="speechSelect"
+                x-model="speechMode"
+                class="sr-only"
+                aria-hidden="true"
+                tabindex="-1"
+              >
+                <option value="voice">Bebas, suara masuk otomatis</option>
+                <option value="floor">Satu per satu, bergantian</option>
+              </select>
+              <div
+                class="grid grid-cols-2 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
+              >
+                <button
+                  type="button"
+                  @click="speechMode = 'voice'; $refs.speechSelect.value = 'voice'; $refs.speechSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="speechMode === 'voice' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[44px] rounded-xl text-sm font-bold transition"
+                >
+                  Otomatis
+                </button>
+                <button
+                  type="button"
+                  @click="speechMode = 'floor'; $refs.speechSelect.value = 'floor'; $refs.speechSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="speechMode === 'floor' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[44px] rounded-xl text-sm font-bold transition"
+                >
+                  Bergantian
+                </button>
+              </div>
+              <p
+                x-show="speechMode === 'voice'"
+                class="mt-1.5 text-xs text-gray-400 leading-snug"
+              >
+                Buka mic sekali, lalu bicara seperti biasa. Suara hanya terkirim
+                saat Anda berbicara.
+              </p>
+              <p
+                x-show="speechMode === 'floor'"
+                class="mt-1.5 text-xs text-gray-400 leading-snug"
+              >
+                Hanya satu rider yang bisa bicara dalam satu waktu, seperti
+                handy talky.
+              </p>
+            </div>
+
+            <div x-show="speechMode === 'voice'">
+              <label
+                for="voice-sensitivity-select"
+                class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
+              >
+                Sensitivitas Suara
+              </label>
+              <select
+                id="voice-sensitivity-select"
+                x-ref="sensSelect"
+                x-model="voiceSensitivity"
+                class="sr-only"
+                aria-hidden="true"
+                tabindex="-1"
+              >
+                <option value="wind">
+                  Tahan Angin (disarankan saat jalan)
+                </option>
+                <option value="normal">Normal</option>
+                <option value="sensitive">Sensitif (tempat sepi)</option>
+              </select>
+              <div
+                class="grid grid-cols-3 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
+              >
+                <button
+                  type="button"
+                  @click="voiceSensitivity = 'wind'; $refs.sensSelect.value = 'wind'; $refs.sensSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="voiceSensitivity === 'wind' ? 'bg-asphalt-800 text-emerald-400 border border-emerald-500/40' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[44px] rounded-xl text-xs font-bold transition px-1"
+                >
+                  Tahan Angin
+                </button>
+                <button
+                  type="button"
+                  @click="voiceSensitivity = 'normal'; $refs.sensSelect.value = 'normal'; $refs.sensSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="voiceSensitivity === 'normal' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[44px] rounded-xl text-xs font-bold transition px-1"
+                >
+                  Normal
+                </button>
+                <button
+                  type="button"
+                  @click="voiceSensitivity = 'sensitive'; $refs.sensSelect.value = 'sensitive'; $refs.sensSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :class="voiceSensitivity === 'sensitive' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
+                  class="min-h-[44px] rounded-xl text-xs font-bold transition px-1"
+                >
+                  Sensitif
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span
+                class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
+              >
+                Tombol Mic
+              </span>
+              <div
+                class="grid grid-cols-2 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
+              >
+                <button
+                  id="mode-latch-btn"
+                  type="button"
+                  @click="setMode(true)"
+                  :aria-pressed="latchMode"
+                  :class="latchMode ? 'bg-brand-orange text-white shadow-sm' : 'text-gray-400 hover:text-white'"
+                  class="min-h-[44px] px-3 rounded-xl text-sm font-bold transition"
+                >
+                  Terbuka
+                </button>
+                <button
+                  id="mode-ptt-btn"
+                  type="button"
+                  @click="setMode(false)"
+                  :aria-pressed="!latchMode"
+                  :class="!latchMode ? 'bg-brand-orange text-white shadow-sm' : 'text-gray-400 hover:text-white'"
+                  class="min-h-[44px] px-3 rounded-xl text-sm font-bold transition"
+                >
+                  Tahan
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="flex items-center justify-between bg-asphalt-950 border border-asphalt-800 rounded-2xl px-4 py-3"
+            >
+              <div>
+                <div class="text-sm font-bold text-white">Filter Angin</div>
+                <div class="text-xs text-gray-400">
+                  Redam suara angin helm saat melaju
+                </div>
+              </div>
+              <button
+                id="toggle-wind-filter"
+                type="button"
+                @click="toggleWindFilter()"
+                :class="windFilterEnabled ? 'bg-emerald-500 border-emerald-400' : 'bg-asphalt-800 border-asphalt-700'"
+                class="relative w-14 h-8 rounded-full border transition-colors shrink-0"
+                :aria-pressed="windFilterEnabled"
+              >
+                <span
+                  :class="windFilterEnabled ? 'translate-x-6 bg-white' : 'translate-x-0.5 bg-gray-400'"
+                  class="block w-6 h-6 rounded-full shadow transition-transform duration-150"
+                ></span>
+                <span class="sr-only">
+                  Filter angin:
+                  <span x-text="windFilterEnabled ? 'ON' : 'OFF'"></span>
+                </span>
+              </button>
+            </div>
+
+            <div>
+              <label
+                for="audio-output-select"
+                class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
+              >
+                Keluaran Audio
+              </label>
+              <select
+                id="audio-output-select"
+                class="w-full min-h-[48px] bg-asphalt-950 border border-asphalt-700 rounded-2xl px-3.5 text-sm text-white focus:outline-none focus:border-brand-orange"
+              >
+                <option value="">Otomatis (perangkat sistem)</option>
+              </select>
+              <p
+                id="audio-output-status"
+                class="text-[11px] text-gray-400 mt-1.5"
+              >
+                Otomatis mengikuti keluaran audio HP atau komputer, termasuk
+                headset Bluetooth dan kabel.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
               <span
                 id="network-mode-badge"
-                class="text-[10px] font-mono bg-asphalt-800 text-brand-orange px-1.5 py-0.5 rounded border border-brand-orange/30"
+                class="text-[11px] font-mono bg-asphalt-950 text-brand-orange px-2.5 py-1 rounded-lg border border-brand-orange/30"
                 >14K FEC</span
               >
               <span
                 id="turn-status-badge"
-                class="text-[10px] font-mono bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30"
+                class="text-[11px] font-mono bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-500/30"
                 >TURN</span
               >
+              <span
+                id="wakelock-badge"
+                class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-asphalt-950 text-gray-400 border border-asphalt-700"
+              >
+                LAYAR: NORMAL
+              </span>
             </div>
-            <p id="connection-status-text" class="text-[11px] text-gray-400">
-              Menyiapkan radio...
-            </p>
+
+            <div
+              class="bg-asphalt-950 border border-asphalt-800 rounded-2xl overflow-hidden"
+            >
+              <button
+                type="button"
+                @click="logOpen = !logOpen"
+                class="w-full px-4 py-3 flex items-center justify-between text-left"
+              >
+                <span
+                  class="text-xs font-bold uppercase tracking-wider text-gray-300"
+                >
+                  Log Teknis
+                </span>
+                <div class="flex items-center gap-2">
+                  <span
+                    id="audio-db-meter"
+                    class="text-[10px] font-mono text-gray-500"
+                    >MIC: STANDBY</span
+                  >
+                  <svg
+                    class="w-4 h-4 text-gray-400 transition-transform duration-200"
+                    :class="logOpen ? 'rotate-180' : ''"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 9l-7 7-7-7"
+                    ></path>
+                  </svg>
+                </div>
+              </button>
+              <div
+                x-show="logOpen"
+                x-cloak
+                class="px-4 pb-3 border-t border-asphalt-800 pt-2.5"
+              >
+                <div
+                  id="radio-log"
+                  class="overflow-y-auto space-y-1.5 text-xs font-mono pr-1 max-h-36"
+                >
+                  <div class="text-gray-500">
+                    [SYS] Menunggu aktivasi perangkat...
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              @click="settingsOpen = false"
+              class="w-full h-12 bg-asphalt-800 hover:bg-asphalt-700 border border-asphalt-600 text-white font-bold rounded-2xl text-sm transition"
+            >
+              SIMPAN &amp; KEMBALI
+            </button>
           </div>
         </div>
+      </div>
 
-        <div class="flex items-center gap-2">
-          <button
-            id="copy-id-btn"
-            @click="copyId()"
-            class="bg-asphalt-950 hover:bg-asphalt-800 border border-asphalt-700 rounded-xl px-3 py-1.5 text-right transition active:scale-95"
-            title="Klik untuk menyalin ID"
-          >
-            <div
-              id="my-callsign"
-              class="text-[10px] font-extrabold uppercase tracking-wide text-white"
-            >
-              BELUM AKTIF
-            </div>
-            <div
-              id="my-peer-id"
-              class="font-mono text-[10px] font-bold text-emerald-400"
-            >
-              ------
-            </div>
-            <div class="text-[9px] text-gray-500 uppercase">Salin ID</div>
-          </button>
-          <button
-            id="leave-session-btn"
-            @click="leaveModalOpen = true"
-            class="bg-red-500/15 hover:bg-red-500/25 active:scale-95 border border-red-500/40 text-red-400 rounded-xl px-2.5 py-2 text-xs font-bold transition flex flex-col items-center justify-center"
-            title="Keluar dari sesi komunikasi"
+      <div
+        id="toast-container"
+        class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full max-w-sm px-4 flex flex-col gap-2"
+      ></div>
+
+      <div
+        id="leave-modal"
+        x-show="leaveModalOpen"
+        x-cloak
+        class="fixed inset-0 z-50 bg-asphalt-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+      >
+        <div
+          class="w-full max-w-xs bg-asphalt-900 border border-asphalt-700 rounded-3xl p-6 shadow-2xl text-center"
+        >
+          <div
+            class="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-3"
           >
             <svg
-              class="w-4 h-4"
+              class="w-6 h-6"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -321,349 +1057,35 @@
                 d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
               ></path>
             </svg>
-            <span class="text-[9px] font-mono mt-0.5">LEAVE</span>
-          </button>
+          </div>
+          <h3 class="text-base font-extrabold text-white mb-1">
+            Keluar Komunikasi?
+          </h3>
+          <p class="text-xs text-gray-400 mb-5 leading-relaxed">
+            Koneksi radio dengan seluruh rombongan akan diputus dan sesi Anda
+            akan diakhiri.
+          </p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="cancel-leave-btn"
+              @click="leaveModalOpen = false"
+              class="h-11 bg-asphalt-800 hover:bg-asphalt-700 text-gray-200 font-bold rounded-xl text-sm transition"
+            >
+              Batal
+            </button>
+            <button
+              id="confirm-leave-btn"
+              @click="confirmLeave()"
+              class="h-11 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-red-600/25 transition"
+            >
+              Ya, Keluar
+            </button>
+          </div>
         </div>
       </div>
-    </header>
 
-    <main class="flex-1 max-w-lg w-full mx-auto px-4 py-4 flex flex-col gap-4">
-      <section
-        class="bg-asphalt-900 border border-asphalt-800 rounded-2xl p-3.5"
-      >
-        <div class="flex items-center justify-between mb-2.5">
-          <div class="flex items-center gap-2">
-            <h2
-              class="text-xs font-bold uppercase tracking-wider text-gray-400"
-            >
-              Rombongan (<span id="peer-count">0</span>)
-            </h2>
-            <button
-              id="install-app-btn"
-              type="button"
-              hidden
-              class="bg-brand-orange/15 hover:bg-brand-orange/25 border border-brand-orange/40 text-brand-orange rounded-xl px-2.5 py-2 text-[10px] font-bold transition"
-            >
-              INSTALL APP
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <span
-              id="wakelock-badge"
-              class="text-[10px] font-mono px-2 py-1 rounded-lg bg-asphalt-800 text-gray-400 border border-asphalt-700"
-            >
-              LAYAR: NORMAL
-            </span>
-            <button
-              id="toggle-wind-filter"
-              @click="toggleWindFilter()"
-              :class="windFilterEnabled ? 'text-[10px] font-mono px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition' : 'text-[10px] font-mono px-2 py-1 rounded-lg bg-asphalt-800 text-gray-400 border border-asphalt-700 transition'"
-            >
-              ANGIN: <span x-text="windFilterEnabled ? 'ON' : 'OFF'"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="flex gap-2 mb-3">
-          <input
-            type="text"
-            id="target-peer-input"
-            x-model="targetPeerId"
-            @keydown.enter="connectPeer(); $event.target.blur()"
-            placeholder="Masukkan ID Rider teman..."
-            class="flex-1 bg-asphalt-950 border border-asphalt-700 rounded-xl px-3 py-2.5 text-sm font-mono uppercase text-white placeholder-gray-600 focus:outline-none focus:border-brand-orange"
-          />
-          <button
-            id="connect-peer-btn"
-            @click="connectPeer()"
-            class="bg-asphalt-800 hover:bg-asphalt-700 active:scale-95 text-white font-semibold px-4 py-2.5 rounded-xl border border-asphalt-700 text-sm transition"
-          >
-            Gabung
-          </button>
-        </div>
-
-        <div id="peers-list" class="space-y-2 max-h-36 overflow-y-auto">
-          <div
-            id="empty-peers-msg"
-            class="text-center py-3 text-xs text-gray-500 border border-dashed border-asphalt-800 rounded-xl"
-          >
-            Belum ada rider terhubung. Bagikan ID Anda atau masukkan ID teman.
-          </div>
-        </div>
-      </section>
-
-      <section
-        class="bg-asphalt-900 border border-asphalt-800 rounded-2xl p-3.5"
-      >
-        <div class="flex flex-col gap-3 md:flex-row md:items-start">
-          <div class="md:flex-1">
-            <label
-              for="speech-mode-select"
-              class="block text-xs font-semibold text-gray-200 mb-1.5"
-              >Cara bicara</label
-            >
-            <select
-              id="speech-mode-select"
-              x-model="speechMode"
-              class="w-full min-h-[44px] bg-asphalt-950 border border-asphalt-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-brand-orange"
-            >
-              <option value="voice">Bebas, suara masuk otomatis</option>
-              <option value="floor">Satu per satu, bergantian</option>
-            </select>
-            <p
-              x-show="speechMode === 'voice'"
-              class="mt-1.5 text-[11px] leading-snug text-gray-400"
-            >
-              Buka mic sekali, lalu bicara seperti biasa. Suara hanya terkirim
-              saat Anda bicara.
-            </p>
-            <p
-              x-show="speechMode === 'floor'"
-              class="mt-1.5 text-[11px] leading-snug text-gray-400"
-            >
-              Hanya satu orang yang bisa bicara dalam satu waktu, seperti handy
-              talky.
-            </p>
-          </div>
-          <div x-show="speechMode === 'voice'" class="md:flex-1">
-            <label
-              for="voice-sensitivity-select"
-              class="block text-xs font-semibold text-gray-200 mb-1.5"
-              >Sensitivitas suara</label
-            >
-            <select
-              id="voice-sensitivity-select"
-              x-model="voiceSensitivity"
-              class="w-full min-h-[44px] bg-asphalt-950 border border-asphalt-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-brand-orange"
-            >
-              <option value="wind">Tahan Angin (disarankan saat jalan)</option>
-              <option value="normal">Normal</option>
-              <option value="sensitive">Sensitif (tempat sepi)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <section
-        class="bg-asphalt-900 border border-asphalt-800 rounded-2xl p-3.5"
-      >
-        <label
-          for="audio-output-select"
-          class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
-          >Keluaran Audio</label
-        >
-        <select
-          id="audio-output-select"
-          class="w-full bg-asphalt-950 border border-asphalt-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-brand-orange"
-        >
-          <option value="">Otomatis (perangkat sistem)</option>
-        </select>
-        <p id="audio-output-status" class="text-[10px] text-gray-500 mt-2">
-          Otomatis mengikuti keluaran audio HP atau komputer, termasuk headset
-          Bluetooth dan kabel.
-        </p>
-      </section>
-
-      <section
-        class="bg-asphalt-900 border border-asphalt-800 rounded-2xl p-3.5"
-      >
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-gray-400"
-            >Sinyal Kilat (Ultra-Low Data)</span
-          >
-          <span class="text-[10px] text-gray-500 font-mono"
-            >~32 Bytes/paket</span
-          >
-        </div>
-        <div class="grid grid-cols-4 gap-2">
-          <button
-            @click="sendBeacon('HAZARD', '⚠️ AWAS BAHAYA / LUBANG!')"
-            class="bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-500/40 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center gap-1 transition"
-          >
-            <span class="text-lg">⚠️</span>
-            <span class="text-[10px] font-bold text-amber-400">BAHAYA</span>
-          </button>
-          <button
-            @click="sendBeacon('FUEL', '⛽ BUTUH ISI BENSIN')"
-            class="bg-blue-500/15 hover:bg-blue-500/25 active:scale-95 border border-blue-500/40 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center gap-1 transition"
-          >
-            <span class="text-lg">⛽</span>
-            <span class="text-[10px] font-bold text-blue-400">BENSIN</span>
-          </button>
-          <button
-            @click="sendBeacon('STOP', '🛑 MENEPI / ISTIRAHAT')"
-            class="bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/40 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center gap-1 transition"
-          >
-            <span class="text-lg">🛑</span>
-            <span class="text-[10px] font-bold text-emerald-400">MENEPI</span>
-          </button>
-          <button
-            @click="sendBeacon('SOS', '🚨 DARURAT / TROUBLE MOTOR!')"
-            class="bg-red-500/20 hover:bg-red-500/30 active:scale-95 border border-red-500/50 rounded-xl py-2.5 px-1 flex flex-col items-center justify-center gap-1 transition"
-          >
-            <span class="text-lg">🚨</span>
-            <span class="text-[10px] font-bold text-red-400">SOS</span>
-          </button>
-        </div>
-      </section>
-
-      <section
-        class="flex-1 bg-asphalt-900 border border-asphalt-800 rounded-2xl p-3 flex flex-col min-h-[110px]"
-      >
-        <div class="flex items-center justify-between mb-1.5">
-          <span
-            class="text-[11px] font-bold uppercase tracking-wider text-gray-400"
-            >Log Transmisi & Jalur ICE</span
-          >
-          <span id="audio-db-meter" class="text-[10px] font-mono text-gray-500"
-            >MIC: STANDBY</span
-          >
-        </div>
-        <div
-          id="radio-log"
-          class="flex-1 overflow-y-auto space-y-1.5 text-xs font-mono pr-1 max-h-32"
-        >
-          <div class="text-gray-500">[SYS] Menunggu aktivasi perangkat...</div>
-        </div>
-      </section>
-    </main>
-
-    <footer
-      class="bg-asphalt-900 border-t border-asphalt-800 px-4 pt-3 pb-6 sticky bottom-0 z-30"
-    >
-      <div class="max-w-lg mx-auto flex flex-col items-center gap-3">
-        <div class="w-full px-1">
-          <span class="block text-xs font-semibold text-gray-200 mb-1.5"
-            >Cara menekan tombol mic</span
-          >
-          <div
-            class="flex w-full gap-1 bg-asphalt-950 p-1 rounded-xl border border-asphalt-800"
-          >
-            <button
-              id="mode-latch-btn"
-              type="button"
-              @click="setMode(true)"
-              :aria-pressed="latchMode"
-              :class="latchMode ? 'flex-1 min-h-[44px] px-3 rounded-lg text-sm font-bold bg-brand-orange text-white transition' : 'flex-1 min-h-[44px] px-3 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition'"
-            >
-              Mic Terbuka
-            </button>
-            <button
-              id="mode-ptt-btn"
-              type="button"
-              @click="setMode(false)"
-              :aria-pressed="!latchMode"
-              :class="!latchMode ? 'flex-1 min-h-[44px] px-3 rounded-lg text-sm font-bold bg-brand-orange text-white transition' : 'flex-1 min-h-[44px] px-3 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition'"
-            >
-              Tahan Bicara
-            </button>
-          </div>
-        </div>
-
-        <div class="relative w-full">
-          <div
-            id="ptt-ring"
-            :class="isTransmitting ? 'absolute inset-0 rounded-2xl bg-brand-orange/30 ptt-active-ring pointer-events-none' : 'hidden absolute inset-0 rounded-2xl bg-brand-orange/30 pointer-events-none'"
-          ></div>
-          <button
-            id="ptt-button"
-            @pointerdown.prevent="pressPtt()"
-            @pointerup.window="releasePtt()"
-            @pointercancel.window="releasePtt()"
-            @pointerleave="releasePtt()"
-            :class="isTransmitting ? 'relative w-full h-28 rounded-2xl bg-brand-orange border-2 border-orange-300 scale-[0.99] flex flex-col items-center justify-center gap-1.5 shadow-xl transition-all duration-100 touch-none' : 'relative w-full h-28 rounded-2xl bg-asphalt-800 border-2 border-asphalt-700 active:border-brand-orange flex flex-col items-center justify-center gap-1.5 shadow-xl transition-all duration-100 touch-none'"
-          >
-            <div class="flex items-center gap-2.5">
-              <svg
-                id="mic-icon"
-                :class="isTransmitting ? 'w-9 h-9 text-white transition-colors' : 'w-9 h-9 text-gray-300 transition-colors'"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-                ></path>
-              </svg>
-              <span
-                id="ptt-label"
-                class="text-xl font-extrabold tracking-wide text-center leading-tight"
-                :class="isTransmitting ? 'text-white' : 'text-gray-200'"
-                x-text="isTransmitting ? 'MENGUDARA (ON AIR)...' : (speechMode === 'voice' ? (latchMode ? (isMicrophoneOpen ? 'MIC TERBUKA, TUNGGU SUARA' : 'KETUK UNTUK BUKA MIC') : 'TAHAN UNTUK PAKSA BICARA') : (latchMode ? 'KETUK UNTUK KUNCI MIC' : 'TAHAN UNTUK BICARA'))"
-              ></span>
-            </div>
-            <span
-              id="ptt-sublabel"
-              class="text-xs text-center leading-snug"
-              :class="isTransmitting ? 'text-orange-100' : 'text-gray-400'"
-              x-text="isTransmitting ? 'Suara Anda sedang didengar rombongan' : (speechMode === 'voice' && isMicrophoneOpen ? 'Mic terbuka. Bicara saja, tidak perlu pencet tombol.' : (speechMode === 'voice' ? (latchMode ? 'Ketuk untuk buka mic, lalu bicara seperti biasa.' : 'Tahan tombol ini untuk paksa bicara.') : (latchMode ? 'Ketuk untuk mulai bicara.' : 'Tahan tombol ini sambil bicara.')))"
-            ></span>
-          </button>
-        </div>
-      </div>
-    </footer>
-
-    <div
-      id="toast-container"
-      class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-full max-w-sm px-4 flex flex-col gap-2"
-    ></div>
-
-    <div
-      id="leave-modal"
-      x-show="leaveModalOpen"
-      x-cloak
-      class="fixed inset-0 z-50 bg-asphalt-950/90 backdrop-blur-sm flex items-center justify-center p-4"
-    >
-      <div
-        class="w-full max-w-xs bg-asphalt-900 border border-asphalt-700 rounded-2xl p-5 shadow-2xl text-center"
-      >
-        <div
-          class="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-3"
-        >
-          <svg
-            class="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-            ></path>
-          </svg>
-        </div>
-        <h3 class="text-base font-extrabold text-white mb-1">
-          Keluar Komunikasi?
-        </h3>
-        <p class="text-xs text-gray-400 mb-4 leading-relaxed">
-          Koneksi radio dengan seluruh rombongan akan diputus dan sesi Anda akan
-          diakhiri.
-        </p>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button
-            id="cancel-leave-btn"
-            @click="leaveModalOpen = false"
-            class="bg-asphalt-800 hover:bg-asphalt-700 text-gray-200 font-bold py-2.5 px-3 rounded-xl text-xs transition"
-          >
-            Batal
-          </button>
-          <button
-            id="confirm-leave-btn"
-            @click="confirmLeave()"
-            class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-lg shadow-red-600/25 transition"
-          >
-            Ya, Leave
-          </button>
-        </div>
-      </div>
+      <div id="remote-audio-container" class="hidden"></div>
     </div>
-
-    <div id="remote-audio-container" class="hidden"></div>
 
     <script src="./pwa.js"></script>
     <script type="module" src="./js/main.js?v=1.0.8"></script>
