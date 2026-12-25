@@ -67,7 +67,7 @@ export async function refreshAudioOutputs() {
 
     if (!stillAvailable) {
       state.outputDeviceId = "";
-      localStorage.removeItem("motomesh_output_device");
+      localStorage.removeItem("konvoilink_output_device");
     }
 
     select.value = state.outputDeviceId;
@@ -83,8 +83,8 @@ export async function applyAudioOutput(deviceId = "", notify = true) {
   state.outputDeviceId = deviceId;
 
   try {
-    if (deviceId) localStorage.setItem("motomesh_output_device", deviceId);
-    else localStorage.removeItem("motomesh_output_device");
+    if (deviceId) localStorage.setItem("konvoilink_output_device", deviceId);
+    else localStorage.removeItem("konvoilink_output_device");
   } catch (e) {}
 
   const status = document.getElementById("audio-output-status");

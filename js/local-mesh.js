@@ -22,7 +22,7 @@ export function activateSandboxMeshFallback(id) {
     "text-amber-400",
   );
 
-  state.localBus = new BroadcastChannel("motomesh_local_bus");
+  state.localBus = new BroadcastChannel("konvoilink_local_bus");
   state.localBus.onmessage = (ev) => {
     const msg = ev.data;
 

@@ -100,9 +100,9 @@ export function leaveCommunicationSession() {
       try {
         if (info.mediaCall) {
           const pc = info.mediaCall.peerConnection;
-          if (pc && pc.__motoMeshRouteCheck) {
-            clearTimeout(pc.__motoMeshRouteCheck);
-            pc.__motoMeshRouteCheck = null;
+          if (pc && pc.__konvoiLinkRouteCheck) {
+            clearTimeout(pc.__konvoiLinkRouteCheck);
+            pc.__konvoiLinkRouteCheck = null;
           }
           info.mediaCall.close();
         }
@@ -192,7 +192,7 @@ export function leaveCommunicationSession() {
 
     updateConnectionStatus("Radio tidak aktif", "bg-gray-500");
   } catch (error) {
-    console.error("[MotoMesh] Kesalahan saat Leave:", error);
+    console.error("[KonvoiLink] Kesalahan saat Leave:", error);
     logRadio(
       "[WARN] Sesi dihentikan dengan pembersihan darurat.",
       "text-amber-400",

@@ -6,13 +6,13 @@ const MAX_ATTEMPTS = 20;
 // Menentukan apakah jalur ke rekan langsung (P2P) atau lewat relay TURN
 export function inspectConnectionRoute(pc, remoteId) {
   if (!pc || typeof pc.getStats !== "function") return;
-  if (pc.__motoMeshRouteCheck) return;
+  if (pc.__konvoiLinkRouteCheck) return;
 
   let attempts = 0;
 
   const checkRoute = async () => {
     if (pc.connectionState === "closed" || pc.iceConnectionState === "closed") {
-      pc.__motoMeshRouteCheck = null;
+      pc.__konvoiLinkRouteCheck = null;
       return;
     }
 
@@ -22,7 +22,10 @@ export function inspectConnectionRoute(pc, remoteId) {
       let activePair = null;
 
       stats.forEach((report) => {
-        if (report.type === "local-candidate" || report.type === "remote-candidate") {
+        if (
+          report.type === "local-candidate" ||
+          report.type === "remote-candidate"
+        ) {
           candidates.set(report.id, report);
         }
 
@@ -32,7 +35,8 @@ export function inspectConnectionRoute(pc, remoteId) {
             report.nominated === true ||
             report.state === "succeeded")
         ) {
-          if (!activePair || report.selected || report.nominated) activePair = report;
+          if (!activePair || report.selected || report.nominated)
+            activePair = report;
         }
       });
 
@@ -40,7 +44,8 @@ export function inspectConnectionRoute(pc, remoteId) {
         const localCand = candidates.get(activePair.localCandidateId);
         const remoteCand = candidates.get(activePair.remoteCandidateId);
         const isRelayed =
-          localCand?.candidateType === "relay" || remoteCand?.candidateType === "relay";
+          localCand?.candidateType === "relay" ||
+          remoteCand?.candidateType === "relay";
         const routeLabel = isRelayed ? "TURN RELAY" : "P2P DIRECT";
         const peerInfo = state.connections.get(remoteId);
 
@@ -52,7 +57,7 @@ export function inspectConnectionRoute(pc, remoteId) {
             isRelayed ? "text-amber-400" : "text-emerald-400",
           );
         }
-        pc.__motoMeshRouteCheck = null;
+        pc.__konvoiLinkRouteCheck = null;
         return;
       }
     } catch (e) {}
@@ -60,9 +65,9 @@ export function inspectConnectionRoute(pc, remoteId) {
     attempts += 1;
 
     if (attempts < MAX_ATTEMPTS) {
-      pc.__motoMeshRouteCheck = setTimeout(checkRoute, 1500);
+      pc.__konvoiLinkRouteCheck = setTimeout(checkRoute, 1500);
     } else {
-      pc.__motoMeshRouteCheck = null;
+      pc.__konvoiLinkRouteCheck = null;
       if (pc.iceConnectionState === "failed") {
         logRadio(
           `[ROUTE] ICE gagal tersambung ke ${remoteId}. Periksa STUN/TURN atau jaringan.`,
@@ -72,5 +77,5 @@ export function inspectConnectionRoute(pc, remoteId) {
     }
   };
 
-  pc.__motoMeshRouteCheck = setTimeout(checkRoute, 500);
+  pc.__konvoiLinkRouteCheck = setTimeout(checkRoute, 500);
 }

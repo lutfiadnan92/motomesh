@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <title>MotoMesh - Low-Latency Touring Intercom</title>
+    <title>KonvoiLink - Low-Latency Touring Intercom</title>
     <meta name="theme-color" content="#0e1319" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,7 +14,7 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta name="apple-mobile-web-app-title" content="MotoMesh" />
+    <meta name="apple-mobile-web-app-title" content="KonvoiLink" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -54,7 +54,7 @@
 
       try {
         if (
-          JSON.parse(localStorage.getItem("motomesh_active_session"))?.active
+          JSON.parse(localStorage.getItem("konvoilink_active_session"))?.active
         ) {
           document.documentElement.dataset.session = "active";
         }
@@ -62,7 +62,7 @@
     </script>
   </head>
   <body
-    x-data="motoMeshApp"
+    x-data="konvoiLinkApp"
     @ptt-change.window="isTransmitting = $event.detail"
     @mic-open-change.window="isMicrophoneOpen = $event.detail"
     class="min-h-[100dvh] bg-asphalt-950 text-white flex flex-col antialiased selection:bg-brand-orange selection:text-white"
@@ -104,7 +104,7 @@
               </svg>
             </div>
             <h1 class="text-2xl font-extrabold tracking-tight text-white">
-              MOTOMESH
+              KONVOILINK
             </h1>
             <h2 class="text-xl font-bold text-white mt-4">Masuk Cepat</h2>
             <p class="text-sm text-gray-400 mt-1">
@@ -349,7 +349,7 @@
                 class="font-extrabold text-sm tracking-wide text-white leading-tight block transition active:scale-95"
                 title="Muat ulang halaman"
               >
-                MOTOMESH
+                KONVOILINK
               </button>
               <p
                 id="connection-status-text"
@@ -423,7 +423,7 @@
           hidden
           class="w-full bg-brand-orange/15 hover:bg-brand-orange/25 border border-brand-orange/40 text-brand-orange rounded-2xl px-4 py-2.5 text-xs font-bold transition flex items-center justify-center gap-2"
         >
-          <span>Pasang MotoMesh di Layar Utama</span>
+          <span>Pasang KonvoiLink di Layar Utama</span>
         </button>
 
         <section
@@ -1097,7 +1097,7 @@
     </div>
 
     <script src="./pwa.js"></script>
-    <script type="module" src="./js/main.js?v=1.0.8"></script>
+    <script type="module" src="./js/main.js?v=1.1.0"></script>
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"

@@ -49,7 +49,7 @@
 
     if (isIOS) {
       alert(
-        'Untuk memasang MotoMesh: tekan tombol Share di browser, lalu pilih "Add to Home Screen" / "Tambahkan ke Layar Utama".',
+        'Untuk memasang KonvoiLink: tekan tombol Share di browser, lalu pilih "Add to Home Screen" / "Tambahkan ke Layar Utama".',
       );
     }
   });

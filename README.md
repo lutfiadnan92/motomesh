@@ -1,6 +1,6 @@
-# MotoMesh — Ultra-Low Latency Touring Intercom
+# KonvoiLink — Ultra-Low Latency Touring Intercom
 
-MotoMesh adalah aplikasi web Walkie-Talkie (Push-to-Talk & Mesh Intercom) berbasis WebRTC Peer-to-Peer yang dirancang khusus untuk komunikasi rombongan touring motor. Aplikasi ini dioptimalkan agar tetap ringan, memiliki latensi sangat rendah, dan tahan terhadap kondisi jaringan seluler yang buruk maupun tidak stabil (pegunungan, pedesaan, atau area 1 bar sinyal).
+KonvoiLink adalah aplikasi web Walkie-Talkie (Push-to-Talk & Mesh Intercom) berbasis WebRTC Peer-to-Peer yang dirancang khusus untuk komunikasi rombongan touring motor. Aplikasi ini dioptimalkan agar tetap ringan, memiliki latensi sangat rendah, dan tahan terhadap kondisi jaringan seluler yang buruk maupun tidak stabil (pegunungan, pedesaan, atau area 1 bar sinyal).
 
 ## Fitur Utama
 

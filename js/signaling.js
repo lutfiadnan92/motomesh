@@ -14,7 +14,11 @@ import {
   setupMediaCall,
 } from "./peers.js";
 
-const NETWORK_ERROR_TYPES = new Set(["network", "server-error", "socket-error"]);
+const NETWORK_ERROR_TYPES = new Set([
+  "network",
+  "server-error",
+  "socket-error",
+]);
 
 let sameIdAttempts = 0;
 let networkAttempts = 0;
@@ -65,7 +69,10 @@ function retrySignaling(id) {
   }
 
   networkAttempts = Math.min(networkAttempts + 1, lastIndex + 1);
-  updateConnectionStatus("Sinyal Terputus - Reconnect...", "bg-red-500 animate-ping");
+  updateConnectionStatus(
+    "Sinyal Terputus - Reconnect...",
+    "bg-red-500 animate-ping",
+  );
   clearSameIdTimer();
   sameIdTimer = setTimeout(() => {
     sameIdTimer = null;
@@ -137,9 +144,9 @@ function buildIceServersConfig() {
     });
 
     try {
-      localStorage.setItem("motomesh_turn_url", customUrl);
-      localStorage.setItem("motomesh_turn_user", customUser);
-      localStorage.setItem("motomesh_turn_pass", customPass);
+      localStorage.setItem("konvoilink_turn_url", customUrl);
+      localStorage.setItem("konvoilink_turn_user", customUser);
+      localStorage.setItem("konvoilink_turn_pass", customPass);
     } catch (e) {}
   }
 
@@ -231,8 +238,14 @@ export function initPeerNetwork(preferredId = null) {
     if (!state.active || state.leaving || state.sandboxMode) return;
     if (state.peer !== peer) return;
 
-    updateConnectionStatus("Sinyal Terputus - Reconnect...", "bg-red-500 animate-ping");
-    logRadio("[WARN] Koneksi signaling terputus. Menyambung ulang...", "text-amber-400");
+    updateConnectionStatus(
+      "Sinyal Terputus - Reconnect...",
+      "bg-red-500 animate-ping",
+    );
+    logRadio(
+      "[WARN] Koneksi signaling terputus. Menyambung ulang...",
+      "text-amber-400",
+    );
     setTimeout(() => {
       if (state.peer === peer && !peer.destroyed) peer.reconnect();
     }, 2000);

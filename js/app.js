@@ -18,16 +18,16 @@ import { connectToRider } from "./peers.js";
 import { sendTacticalBeacon } from "./flash-signal.js";
 import { leaveCommunicationSession } from "./lifecycle.js";
 
-export function motoMeshApp() {
+export function konvoiLinkApp() {
   return {
     setupOpen: !getSavedSession(),
     leaveModalOpen: false,
     customTurnOpen: false,
-    callsignInput: localStorage.getItem("motomesh_callsign") || "",
+    callsignInput: localStorage.getItem("konvoilink_callsign") || "",
     bitrateInput: String(getSavedSession()?.bitrate || DEFAULT_BITRATE),
-    turnUrl: localStorage.getItem("motomesh_turn_url") || "",
-    turnUser: localStorage.getItem("motomesh_turn_user") || "",
-    turnPass: localStorage.getItem("motomesh_turn_pass") || "",
+    turnUrl: localStorage.getItem("konvoilink_turn_url") || "",
+    turnUser: localStorage.getItem("konvoilink_turn_user") || "",
+    turnPass: localStorage.getItem("konvoilink_turn_pass") || "",
     targetPeerId: "",
     windFilterEnabled: getSavedSession()?.windFilterEnabled ?? true,
     latchMode: getSavedSession()?.latchMode ?? true,
@@ -88,7 +88,7 @@ export function motoMeshApp() {
       document.getElementById("my-callsign").textContent = state.callsign;
 
       try {
-        localStorage.setItem("motomesh_callsign", state.callsign);
+        localStorage.setItem("konvoilink_callsign", state.callsign);
       } catch (e) {}
 
       state.bitrate = parseInt(this.bitrateInput, 10);

@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
-import { motoMeshApp } from "./app.js";
+import { konvoiLinkApp } from "./app.js";
 import {
   applyAudioOutput,
   refreshAudioOutputs,
@@ -15,7 +15,7 @@ import { removePeer } from "./peers.js";
 import { requestScreenWakeLock } from "./wakelock.js";
 
 document.addEventListener("alpine:init", () => {
-  Alpine.data("motoMeshApp", motoMeshApp);
+  Alpine.data("konvoiLinkApp", konvoiLinkApp);
 });
 
 window.addEventListener("DOMContentLoaded", async () => {

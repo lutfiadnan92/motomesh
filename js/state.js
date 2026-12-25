@@ -40,7 +40,7 @@ export const state = {
   dials: new Map(),
   savedPeers: new Set(),
   offlineQueue: [],
-  outputDeviceId: localStorage.getItem("motomesh_output_device") || "",
+  outputDeviceId: localStorage.getItem("konvoilink_output_device") || "",
   inputRefreshTimer: null,
   inputRefreshInFlight: false,
   deviceWatchTimer: null,

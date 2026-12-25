@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "MotoMesh - Low-Latency Touring Intercom",
-  "short_name": "MotoMesh",
+  "name": "KonvoiLink - Intercom Touring Intercom",
+  "short_name": "KonvoiLink",
   "description": "Intercom touring motor latensi rendah untuk rombongan.",
   "lang": "id-ID",
   "start_url": "./",

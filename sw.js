@@ -1,5 +1,5 @@
-const APP_VERSION = '1.0.9';
-const CACHE_NAME = `motomesh-${APP_VERSION}`;
+const APP_VERSION = "1.1.0";
+const CACHE_NAME = `konvoilink_${APP_VERSION}`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -35,7 +35,7 @@ async function safeCachePut(key, response) {
 
     await cache.put(key, response);
   } catch (error) {
-    console.warn("[MotoMesh SW] Cache write dilewati:", error);
+    console.warn("[KonvoiLink SW] Cache write dilewati:", error);
   }
 }
 
@@ -54,7 +54,9 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -82,7 +84,9 @@ self.addEventListener("fetch", (event) => {
           event.waitUntil(safeCachePut("./index.html", response.clone()));
           return response;
         })
-        .catch(async () => (await caches.match("./index.html")) || Response.error()),
+        .catch(
+          async () => (await caches.match("./index.html")) || Response.error(),
+        ),
     );
     return;
   }
