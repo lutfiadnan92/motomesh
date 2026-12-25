@@ -31,6 +31,11 @@ body {
 .ptt-active-ring {
   animation: pulse-ring 1.2s infinite ease-in-out;
 }
+@media (orientation: landscape) and (max-height: 600px) {
+  #ptt-button {
+    height: 5rem;
+  }
+}
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
