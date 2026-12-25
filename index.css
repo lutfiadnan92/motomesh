@@ -8,7 +8,7 @@ html[data-session="active"] #setup-overlay {
   display: none !important;
 }
 body {
-  background-color: #090b0e;
+  background-color: #0e1319;
   color: #f3f4f6;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
