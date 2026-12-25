@@ -45,7 +45,10 @@ export function updateConnectionStatus(text, dotClass) {
 }
 
 export function renderPeersList() {
-  const listEl = document.getElementById("peers-list");
+  const contentEl = document.getElementById("peers-content");
+  const activeListEl = document.getElementById("active-peers-list");
+  const scrollListEl = document.getElementById("peers-scroll-list");
+  const emptyEl = document.getElementById("empty-peers-msg");
 
   document.getElementById("peer-count").textContent = state.connections.size;
 
@@ -67,11 +70,17 @@ export function renderPeersList() {
   });
 
   if (rows.length === 0) {
-    listEl.innerHTML = `<div class="col-span-3 text-center py-4 px-3 text-xs text-gray-400 border border-dashed border-asphalt-700 rounded-2xl">Belum ada rider terhubung.</div>`;
+    contentEl.hidden = true;
+    emptyEl.hidden = false;
+    activeListEl.innerHTML = "";
+    scrollListEl.innerHTML = "";
     return;
   }
 
-  listEl.innerHTML = "";
+  contentEl.hidden = false;
+  emptyEl.hidden = true;
+  activeListEl.innerHTML = "";
+  scrollListEl.innerHTML = "";
   const avatarColors = [
     "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
     "bg-pink-500/20 text-pink-300 border-pink-400/40",
@@ -79,10 +88,22 @@ export function renderPeersList() {
     "bg-amber-500/20 text-amber-300 border-amber-400/40",
   ];
 
-  rows.forEach(([peerId, info], index) => {
+  const rowsWithStatus = rows.map(([peerId, info], index) => ({
+    peerId,
+    info,
+    index,
+    isTalking: !!info.isTalking || peerId === state.floorHolderId,
+  }));
+  const activeCount = rowsWithStatus.filter((row) => row.isTalking).length;
+  const otherCount = rowsWithStatus.length - activeCount;
+
+  activeListEl.classList.toggle("max-w-[50%]", otherCount > 0);
+  activeListEl.hidden = activeCount === 0;
+  scrollListEl.hidden = otherCount === 0;
+
+  rowsWithStatus.forEach(({ peerId, info, index, isTalking }) => {
     const isWaiting = info.routeType === "MENUNGGU";
     const isConnecting = info.routeType === "MENGHUBUNGKAN";
-    const isTalking = !!info.isTalking || peerId === state.floorHolderId;
     const callsign = info.callsign || peerId;
     const initials = callsign.trim().slice(0, 2).toUpperCase() || "?";
     const avatarColor = avatarColors[index % avatarColors.length];
@@ -117,7 +138,7 @@ export function renderPeersList() {
 
     const item = document.createElement("div");
 
-    item.className = `relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border bg-asphalt-950 px-2 py-3 text-center ${isTalking ? "border-brand-orange" : "border-asphalt-800"}`;
+    item.className = `relative flex w-28 shrink-0 snap-start min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border bg-asphalt-950 px-2 py-3 text-center ${isTalking ? "border-brand-orange" : "border-asphalt-800"}`;
     item.innerHTML = `
       <button
         type="button"
@@ -140,6 +161,6 @@ export function renderPeersList() {
       </div>
       <div class="text-[9px] font-mono ${statusColor}">${escapeHtml(statusText)}</div>
     `;
-    listEl.appendChild(item);
+    (isTalking ? activeListEl : scrollListEl).appendChild(item);
   });
 }

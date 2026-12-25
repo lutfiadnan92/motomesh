@@ -24,7 +24,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./index.css" />
-    <link rel="icon" type="image/x-icon" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" href="./icons/favicon-32.png" />
     <script>
       tailwind.config = {
         darkMode: "class",
@@ -531,13 +531,22 @@
             </button>
           </div>
 
-          <div
-            id="peers-list"
-            class="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-0.5"
-          >
+          <div id="peers-list" class="space-y-2">
+            <div id="peers-content" class="flex gap-2" hidden>
+              <div
+                id="active-peers-list"
+                class="flex max-w-[50%] gap-2 overflow-x-auto shrink-0"
+                hidden
+              ></div>
+              <div
+                id="peers-scroll-list"
+                class="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 snap-x"
+                hidden
+              ></div>
+            </div>
             <div
               id="empty-peers-msg"
-              class="col-span-3 text-center py-4 px-3 text-xs text-gray-400 border border-dashed border-asphalt-700 rounded-2xl leading-relaxed"
+              class="text-center py-4 px-3 text-xs text-gray-400 border border-dashed border-asphalt-700 rounded-2xl leading-relaxed"
             >
               Belum ada rider terhubung.
             </div>
